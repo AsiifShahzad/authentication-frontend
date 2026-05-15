@@ -520,3 +520,29 @@
     background-color: #2A2A2A;
   }
 }
+
+/* ==================== OTP Input Styling ==================== */
+.auth-form input[maxlength=\"1\"] {
+  width: 45px !important;
+  height: 45px !important;
+  padding: 0 !important;
+  text-align: center;
+  font-size: 18px !important;
+  font-weight: 600;
+  border: 2px solid #E0E0E0 !important;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.auth-form input[maxlength=\"1\"]:focus {
+  border-color: #0066CC !important;
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1) !important;
+}
+
+.auth-form input[maxlength=\"1\"]:hover:not(:focus) {
+  border-color: #BDBDBD !important;
+}
+
+.auth-form input[maxlength=\"1\"]::placeholder {
+  color: #BDBDBD;
+}

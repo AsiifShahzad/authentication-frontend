@@ -1,5 +1,5 @@
 import { useState } from "react";
-import AuthModal from "./auth/pages/AuthModal";
+import AuthModal from "./pages/authentication/AuthModal";
 
 function App() {
   const [showAuth, setShowAuth] = useState(true);
