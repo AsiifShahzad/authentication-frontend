@@ -1,4 +1,3 @@
-
 import OtpPanel from "./OtpPanel";
 import { verifyEmailOtp, resendOtp } from "../../services/authApi";
 

@@ -1,10 +1,3 @@
-/**
- * OtpPanel.jsx  (internal shared component)
- *
- * Renders the OTP entry UI used by both VerifyOtp and VerifyResetOtp.
- * Not exported as a route-level component — just a shared panel.
- */
-
 import { useRef, useEffect, useState } from "react";
 import { Modal, Input, Button, Typography, Alert, Tag } from "antd";
 import {
@@ -20,8 +13,8 @@ export default function OtpPanel({
   subtitle,
   email,
   onClose,
-  onVerify,      // async (otp: string) => void — throws on error
-  onResend,      // async () => void — throws on error
+  onVerify,      
+  onResend,     
 }) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);

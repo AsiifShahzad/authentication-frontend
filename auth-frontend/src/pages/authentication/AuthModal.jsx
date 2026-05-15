@@ -1,9 +1,3 @@
-/**
- * AuthModal.jsx
- * Ant Design + Tailwind — no vanilla CSS imports.
- * Replaces AuthModal.css entirely.
- */
-
 import { useState } from "react";
 import {
   Modal,
@@ -48,9 +42,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
   const [message, setMessage] = useState({ type: null, text: "" });
   const [loading, setLoading] = useState(false);
 
-  /* =====================================================
-     SUBMIT
-  ===================================================== */
+//SUBMIT
   const handleSubmit = async (values) => {
     setMessage({ type: null, text: "" });
     try {
@@ -88,18 +80,14 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
     }
   };
 
-  /* =====================================================
-     TOGGLE MODE
-  ===================================================== */
+     //TOGGLE MODE
   const toggleMode = () => {
     setMode((prev) => (prev === "signup" ? "login" : "signup"));
     form.resetFields();
     setMessage({ type: null, text: "" });
   };
 
-  /* =====================================================
-     FORGOT PASSWORD FLOW
-  ===================================================== */
+     //FORGOT PASSWORD FLOW
   const closeForgotPassword = () => {
     setShowForgotPassword(false);
     setAuthStep("initial");
@@ -124,9 +112,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
     }, 1200);
   };
 
-  /* =====================================================
-     RESEND VERIFICATION
-  ===================================================== */
+     //RESEND VERIFICATION
   const handleResendVerificationEmail = async () => {
     try {
       setIsResendingVerification(true);
@@ -147,9 +133,8 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
     }
   };
 
-  /* =====================================================
-     FORGOT PASSWORD MODALS (rendered independently)
-  ===================================================== */
+     //FORGOT PASSWORD MODALS (rendered independently)
+
   if (showForgotPassword && authStep === "initial") {
     return (
       <ForgotPassword
@@ -178,9 +163,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
     );
   }
 
-  /* =====================================================
-     OTP VERIFICATION
-  ===================================================== */
+    // OTP VERIFICATION
   if (!unverifiedEmail && showOtpVerification) {
     return (
       <VerifyOtp
@@ -198,9 +181,8 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
     );
   }
 
-  /* =====================================================
-     MAIN AUTH MODAL
-  ===================================================== */
+     //MAIN AUTH MODAL
+
   return (
     <Modal
       open

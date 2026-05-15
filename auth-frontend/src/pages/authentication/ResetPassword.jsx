@@ -1,8 +1,3 @@
-/**
- * ResetPassword.jsx
- * Ant Design + Tailwind — no vanilla CSS imports.
- */
-
 import { useState } from "react";
 import { Modal, Form, Input, Button, Typography, Alert } from "antd";
 import { LockOutlined } from "@ant-design/icons";
