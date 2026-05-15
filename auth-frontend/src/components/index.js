@@ -1,134 +1,171 @@
-import "./AuthComponents.css";
-
 /**
- * Responsive Auth Input Component
- * Supports error states, helper text, and different sizes
+ * AuthComponents/index.jsx
+ *
+ * Reusable auth primitives built on Ant Design + Tailwind.
+ * Zero vanilla CSS — delete AuthComponents.css entirely.
  */
+
+import { useRef } from "react";
+import { Input, Button, Typography, Form } from "antd";
+import { EyeOutlined, EyeInvisibleOutlined } from "@ant-design/icons";
+
+const { Text } = Typography;
+
+/* ================================================================
+   AuthInput
+   Wraps AntD Input / Input.Password inside an AntD Form.Item so
+   error messages, labels and focus rings are handled by the design
+   system automatically.
+   ================================================================ */
 export function AuthInput({
   label,
   error,
   helperText,
-  size = "md",
-  fullWidth = true,
+  type = "text",
   ...props
 }) {
-  const className = error
-    ? "auth-input-wrapper auth-input-error"
-    : "auth-input-wrapper";
+  const InputComponent = type === "password" ? Input.Password : Input;
+
+  const passwordProps =
+    type === "password"
+      ? {
+          iconRender: (visible) =>
+            visible ? (
+              <EyeOutlined className="text-primary" />
+            ) : (
+              <EyeInvisibleOutlined className="text-text-muted" />
+            ),
+        }
+      : {};
 
   return (
-    <div className={className}>
-      {label && <label className="auth-input-label">{label}</label>}
-      <input className="auth-input-field" {...props} />
-      {error && (
-        <span className="auth-input-error-message">{error}</span>
+    <div className="flex flex-col gap-1 w-full">
+      {label && (
+        <Text strong className="!text-[13px] !text-text-main">
+          {label}
+        </Text>
       )}
+
+      <InputComponent
+        size="large"
+        status={error ? "error" : ""}
+        className="!rounded-lg"
+        {...passwordProps}
+        {...props}
+      />
+
+      {error && (
+        <Text type="danger" className="!text-xs">
+          {error}
+        </Text>
+      )}
+
       {helperText && !error && (
-        <span className="auth-input-helper-text">{helperText}</span>
+        <Text type="secondary" className="!text-xs">
+          {helperText}
+        </Text>
       )}
     </div>
   );
 }
 
-/**
- * Responsive Auth Button Component
- * Supports variants, sizes, loading state, and full-width
- */
+/* ================================================================
+   AuthButton
+   Maps your old variant / size / loading props onto AntD Button.
+   ================================================================ */
 export function AuthButton({
   children,
   variant = "primary",
   size = "md",
   fullWidth = false,
   loading = false,
-  disabled = false,
   icon,
   ...props
 }) {
-  let className = "auth-button";
+  // Map custom variants → AntD type + danger flag
+  const typeMap = {
+    primary: { type: "primary", danger: false },
+    secondary: { type: "default", danger: false },
+    tertiary: { type: "primary", danger: false },   // teal via className override
+    danger: { type: "primary", danger: true },
+  };
 
-  if (variant && variant !== "primary") {
-    className += ` ${variant}`;
-  }
+  const antdSize = size === "large" ? "large" : size === "small" ? "small" : "large";
+  const { type: antdType, danger } = typeMap[variant] ?? typeMap.primary;
 
-  if (size && size !== "md") {
-    className += ` ${size}`;
-  }
-
-  if (fullWidth) {
-    className += " full-width";
-  }
-
-  if (loading) {
-    className += " loading";
-  }
+  // Teal override for tertiary — Tailwind bg + hover classes
+  const isTertiary = variant === "tertiary";
 
   return (
-    <button
-      className={className}
-      disabled={disabled || loading}
+    <Button
+      type={antdType}
+      danger={danger}
+      size={antdSize}
+      loading={loading}
+      icon={icon}
+      block={fullWidth}
+      className={
+        isTertiary
+          ? "!bg-secondary !border-secondary hover:!bg-[#0A9D90] hover:!border-[#0A9D90] !text-white"
+          : ""
+      }
       {...props}
     >
-      {icon && <span>{icon}</span>}
-      <span>{children}</span>
-    </button>
+      {children}
+    </Button>
   );
 }
 
-/**
- * Responsive OTP Input Component
- * Automatically moves between inputs on typing
- */
+/* ================================================================
+   OtpInput
+   Six individual AntD Inputs, wired for auto-advance + backspace.
+   ================================================================ */
 export function OtpInput({ length = 6, value = "", onChange, error = false }) {
+  const inputsRef = useRef([]);
+
   const handleChange = (e, index) => {
     const val = e.target.value.replace(/[^0-9]/g, "");
+    if (val.length > 1) return;
 
-    if (val.length > 1) {
-      return;
-    }
+    const chars = value.split("");
+    chars[index] = val;
+    onChange(chars.join(""));
 
-    const newValue = value.split("");
-    newValue[index] = val;
-    const updatedValue = newValue.join("");
-
-    onChange(updatedValue);
-
-    // Auto-focus next input
     if (val && index < length - 1) {
-      document.getElementById(`otp-${index + 1}`)?.focus();
+      inputsRef.current[index + 1]?.focus();
     }
   };
 
   const handleKeyDown = (e, index) => {
     if (e.key === "Backspace" && !value[index] && index > 0) {
-      document.getElementById(`otp-${index - 1}`)?.focus();
+      inputsRef.current[index - 1]?.focus();
     }
   };
 
   const handlePaste = (e) => {
-    const pastedValue = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
-    if (pastedValue.length <= length) {
-      onChange(pastedValue);
-    }
+    const pasted = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+    if (pasted.length <= length) onChange(pasted);
     e.preventDefault();
   };
 
   return (
-    <div className={`otp-container ${error ? "error" : ""}`}>
+    <div className="flex justify-center gap-2">
       {Array.from({ length }).map((_, index) => (
-        <input
+        <Input
           key={index}
-          id={`otp-${index}`}
-          type="text"
-          inputMode="numeric"
-          maxLength="1"
+          ref={(el) => (inputsRef.current[index] = el?.input ?? el)}
           value={value[index] || ""}
           onChange={(e) => handleChange(e, index)}
           onKeyDown={(e) => handleKeyDown(e, index)}
           onPaste={handlePaste}
-          className={`otp-input-box ${value[index] ? "filled" : ""} ${
-            error ? "error" : ""
-          }`}
+          maxLength={1}
+          inputMode="numeric"
           aria-label={`OTP digit ${index + 1}`}
+          status={error ? "error" : ""}
+          className={[
+            "!w-11 !h-11 !text-center !text-lg !font-bold !rounded-lg !p-0",
+            value[index] ? "!border-primary !bg-blue-50" : "",
+          ].join(" ")}
         />
       ))}
     </div>

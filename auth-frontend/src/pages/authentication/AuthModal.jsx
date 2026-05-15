@@ -1,796 +1,374 @@
+/**
+ * AuthModal.jsx
+ * Ant Design + Tailwind — no vanilla CSS imports.
+ * Replaces AuthModal.css entirely.
+ */
+
+import { useState } from "react";
+import {
+  Modal,
+  Form,
+  Input,
+  Button,
+  Typography,
+  Alert,
+  Divider,
+  Space,
+} from "antd";
+import {
+  UserOutlined,
+  MailOutlined,
+  LockOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
+
 import ForgotPassword from "./ForgotPassword";
 import VerifyResetOtp from "./VerifyResetOtp";
 import ResetPassword from "./ResetPassword";
-
-import { useState } from "react";
-import "../../styles/AuthModal.css";
-
 import VerifyOtp from "./VerifyOtp";
 
-import {
-  signupUser,
-  loginUser,
-  resendOtp,
-} from "../../services/authApi";
+import { signupUser, loginUser, resendOtp } from "../../services/authApi";
 
-export default function AuthModal({
-  onClose,
-  onLoginSuccess,
-}) {
+const { Title, Text, Link } = Typography;
 
+export default function AuthModal({ onClose, onLoginSuccess }) {
   const [mode, setMode] = useState("signup");
+  const [form] = Form.useForm();
 
-  const [showPassword, setShowPassword] =
-    useState(false);
+  const [showOtpVerification, setShowOtpVerification] = useState(false);
+  const [signupEmail, setSignupEmail] = useState("");
 
-  const [errors, setErrors] = useState({});
+  const [authStep, setAuthStep] = useState("initial");
+  const [forgotPasswordData, setForgotPasswordData] = useState(null);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
-  const [
-    showOtpVerification,
-    setShowOtpVerification,
-  ] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState(null);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
 
-  const [signupEmail, setSignupEmail] =
-    useState("");
-
-  const [authStep, setAuthStep] =
-    useState("initial");
-
-  const [
-    forgotPasswordData,
-    setForgotPasswordData,
-  ] = useState(null);
-
-  const [
-    showForgotPassword,
-    setShowForgotPassword,
-  ] = useState(false);
-
-  const [unverifiedEmail, setUnverifiedEmail] =
-    useState(null);
-
-  const [
-    isResendingVerification,
-    setIsResendingVerification,
-  ] = useState(false);
-
-  const [message, setMessage] = useState({
-    type: null,
-    text: "",
-  });
-
-  const [formData, setFormData] = useState({
-    username: "",
-    email: "",
-    password: "",
-  });
+  const [message, setMessage] = useState({ type: null, text: "" });
+  const [loading, setLoading] = useState(false);
 
   /* =====================================================
-     HANDLE INPUT CHANGE
+     SUBMIT
   ===================================================== */
-
-  const handleChange = (e) => {
-
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    if (errors[name]) {
-
-      setErrors((prev) => ({
-        ...prev,
-        [name]: "",
-      }));
-    }
-  };
-
-  /* =====================================================
-     VALIDATE FORM
-  ===================================================== */
-
-  const validateForm = () => {
-
-    const newErrors = {};
-
-    const emailRegex =
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (
-      mode === "signup" &&
-      !formData.username.trim()
-    ) {
-      newErrors.username =
-        "Username is required";
-    }
-
-    if (!emailRegex.test(formData.email)) {
-      newErrors.email =
-        "Please enter a valid email";
-    }
-
-    if (formData.password.length < 8) {
-      newErrors.password =
-        "Password must be at least 8 characters";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-  };
-
-  /* =====================================================
-     HANDLE SUBMIT
-  ===================================================== */
-
-  const handleSubmit = async (e) => {
-
-    e.preventDefault();
-
-    setMessage({
-      type: null,
-      text: "",
-    });
-
-    if (!validateForm()) return;
-
+  const handleSubmit = async (values) => {
+    setMessage({ type: null, text: "" });
     try {
-
-      /* ================= SIGNUP ================= */
-
+      setLoading(true);
       if (mode === "signup") {
-
-        const response =
-          await signupUser(formData);
-
-        console.log(
-          "Signup success:",
-          response
-        );
-
-        setSignupEmail(formData.email);
-
+        const response = await signupUser(values);
+        console.log("Signup success:", response);
+        setSignupEmail(values.email);
         setShowOtpVerification(true);
-
-        setMessage({
-          type: "success",
-          text: "OTP sent to your email",
-        });
-      }
-
-      /* ================= LOGIN ================= */
-
-      else {
-
-        const response =
-          await loginUser(formData);
-
-        console.log(
-          "Login success:",
-          response
-        );
-
-        localStorage.setItem(
-          "token",
-          response.token
-        );
-
-        setMessage({
-          type: "success",
-          text: "Login successful",
-        });
-
-        setTimeout(() => {
-
-          if (onLoginSuccess) {
-            onLoginSuccess();
-          } else {
-            onClose();
-          }
-
-        }, 1500);
-      }
-
-    } catch (error) {
-
-      console.error(error);
-
-      const errorMessage =
-        error.response?.data?.message ||
-        "Something went wrong";
-
-      const isUnverifiedError =
-        errorMessage
-          .toLowerCase()
-          .includes("not verified") ||
-        errorMessage
-          .toLowerCase()
-          .includes("verify");
-
-      if (
-        isUnverifiedError &&
-        mode === "login"
-      ) {
-
-        setUnverifiedEmail(
-          formData.email
-        );
-
+        setMessage({ type: "success", text: "OTP sent to your email" });
       } else {
-
-        setMessage({
-          type: "error",
-          text: errorMessage,
-        });
+        const response = await loginUser(values);
+        console.log("Login success:", response);
+        localStorage.setItem("token", response.token);
+        setMessage({ type: "success", text: "Login successful" });
+        setTimeout(() => {
+          if (onLoginSuccess) onLoginSuccess();
+          else onClose();
+        }, 1200);
       }
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.message || "Something went wrong";
+      const isUnverified =
+        errorMessage.toLowerCase().includes("not verified") ||
+        errorMessage.toLowerCase().includes("verify");
+
+      if (isUnverified && mode === "login") {
+        setUnverifiedEmail(values.email);
+      } else {
+        setMessage({ type: "error", text: errorMessage });
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   /* =====================================================
      TOGGLE MODE
   ===================================================== */
-
   const toggleMode = () => {
-
-    setMode((prev) =>
-      prev === "signup"
-        ? "login"
-        : "signup"
-    );
-
-    setFormData({
-      username: "",
-      email: "",
-      password: "",
-    });
-
-    setErrors({});
-
-    setMessage({
-      type: null,
-      text: "",
-    });
+    setMode((prev) => (prev === "signup" ? "login" : "signup"));
+    form.resetFields();
+    setMessage({ type: null, text: "" });
   };
 
   /* =====================================================
      FORGOT PASSWORD FLOW
   ===================================================== */
+  const closeForgotPassword = () => {
+    setShowForgotPassword(false);
+    setAuthStep("initial");
+    setForgotPasswordData(null);
+  };
 
-  const handleForgotPasswordNext = (
-    data
-  ) => {
-
+  const handleForgotPasswordNext = (data) => {
     setForgotPasswordData(data);
-
     setAuthStep("verifyOtp");
   };
 
-  const handleVerifyOtpNext = (
-    data
-  ) => {
-
+  const handleVerifyOtpNext = (data) => {
     setForgotPasswordData(data);
-
     setAuthStep("resetPassword");
   };
 
-  const handleResetPasswordSuccess =
-    () => {
-
-      setMessage({
-        type: "success",
-        text:
-          "Password reset successfully",
-      });
-
-      setTimeout(() => {
-
-        setShowForgotPassword(false);
-
-        setAuthStep("initial");
-
-        setForgotPasswordData(null);
-
-        setMode("login");
-
-      }, 1500);
-    };
+  const handleResetPasswordSuccess = () => {
+    setMessage({ type: "success", text: "Password reset successfully" });
+    setTimeout(() => {
+      closeForgotPassword();
+      setMode("login");
+    }, 1200);
+  };
 
   /* =====================================================
      RESEND VERIFICATION
   ===================================================== */
+  const handleResendVerificationEmail = async () => {
+    try {
+      setIsResendingVerification(true);
+      await resendOtp(unverifiedEmail);
+      setMessage({ type: "success", text: "Verification code sent!" });
+      setTimeout(() => {
+        setSignupEmail(unverifiedEmail);
+        setShowOtpVerification(true);
+        setUnverifiedEmail(null);
+      }, 1200);
+    } catch (error) {
+      setMessage({
+        type: "error",
+        text: error.response?.data?.message || "Failed to resend code",
+      });
+    } finally {
+      setIsResendingVerification(false);
+    }
+  };
 
-  const handleResendVerificationEmail =
-    async () => {
+  /* =====================================================
+     FORGOT PASSWORD MODALS (rendered independently)
+  ===================================================== */
+  if (showForgotPassword && authStep === "initial") {
+    return (
+      <ForgotPassword
+        onClose={closeForgotPassword}
+        onNext={handleForgotPasswordNext}
+      />
+    );
+  }
+  if (showForgotPassword && authStep === "verifyOtp") {
+    return (
+      <VerifyResetOtp
+        email={forgotPasswordData.email}
+        onClose={closeForgotPassword}
+        onNext={handleVerifyOtpNext}
+      />
+    );
+  }
+  if (showForgotPassword && authStep === "resetPassword") {
+    return (
+      <ResetPassword
+        email={forgotPasswordData.email}
+        otp={forgotPasswordData.otp}
+        onClose={closeForgotPassword}
+        onSuccess={handleResetPasswordSuccess}
+      />
+    );
+  }
 
-      try {
+  /* =====================================================
+     OTP VERIFICATION
+  ===================================================== */
+  if (!unverifiedEmail && showOtpVerification) {
+    return (
+      <VerifyOtp
+        email={signupEmail}
+        onClose={onClose}
+        onSuccess={() => {
+          setMessage({ type: "success", text: "Email verified successfully" });
+          setTimeout(() => {
+            setShowOtpVerification(false);
+            setMode("login");
+            form.resetFields();
+          }, 1200);
+        }}
+      />
+    );
+  }
 
-        setIsResendingVerification(
-          true
-        );
-
-        const response =
-          await resendOtp(
-            unverifiedEmail
-          );
-
-        console.log(
-          "Verification OTP resent:",
-          response
-        );
-
-        setMessage({
-          type: "success",
-          text:
-            "Verification code sent to your email",
-        });
-
-        setTimeout(() => {
-
-          setSignupEmail(
-            unverifiedEmail
-          );
-
-          setShowOtpVerification(
-            true
-          );
-
-          setUnverifiedEmail(null);
-
-        }, 1200);
-
-      } catch (error) {
-
-        console.error(error);
-
-        setMessage({
-          type: "error",
-          text:
-            error.response?.data
-              ?.message ||
-            "Failed to resend verification code",
-        });
-
-      } finally {
-
-        setIsResendingVerification(
-          false
-        );
-      }
-    };
-
+  /* =====================================================
+     MAIN AUTH MODAL
+  ===================================================== */
   return (
-    <div className="auth-overlay">
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      centered
+      width={480}
+      styles={{ body: { padding: "8px 0 0" } }}
+    >
+      {/* Global message */}
+      {message.text && (
+        <Alert
+          type={message.type === "success" ? "success" : "error"}
+          message={message.text}
+          showIcon
+          className="mb-5 !rounded-lg"
+        />
+      )}
 
-      <div className="auth-modal">
+      {/* Unverified email banner */}
+      {unverifiedEmail && (
+        <div className="p-5 rounded-xl bg-orange-50 border border-orange-200 mb-2">
+          <Space direction="vertical" className="w-full">
+            <Space>
+              <WarningOutlined className="text-warning text-lg" />
+              <Text strong className="!text-warning">
+                Email Not Verified
+              </Text>
+            </Space>
+            <Text className="!text-sm !text-text-muted">
+              Your account email{" "}
+              <Text strong>{unverifiedEmail}</Text>{" "}
+              has not been verified yet.
+            </Text>
+            <Button
+              type="primary"
+              loading={isResendingVerification}
+              onClick={handleResendVerificationEmail}
+              className="!rounded-lg !mt-1"
+            >
+              Resend Verification Code
+            </Button>
+          </Space>
+        </div>
+      )}
 
-        {/* MESSAGE */}
-
-        {message.text && (
-          <div
-            style={{
-              padding: "12px",
-              borderRadius: "8px",
-              marginBottom: "15px",
-              fontSize: "14px",
-              fontWeight: "500",
-              background:
-                message.type === "success"
-                  ? "#d4edda"
-                  : "#f8d7da",
-              color:
-                message.type === "success"
-                  ? "#155724"
-                  : "#721c24",
-            }}
-          >
-            {message.text}
+      {!unverifiedEmail && (
+        <>
+          {/* Header */}
+          <div className="text-center mb-6">
+            <Title level={3} className="!mb-1 !text-text-main">
+              {mode === "signup" ? "Create Account" : "Welcome Back"}
+            </Title>
+            <Text type="secondary" className="!text-sm">
+              {mode === "signup"
+                ? "Join millions learning online"
+                : "Sign in to your account"}
+            </Text>
           </div>
-        )}
 
-        {/* CLOSE */}
-
-        <button
-          className="auth-close-btn"
-          onClick={onClose}
-        >
-          ✕
-        </button>
-
-        {/* UNVERIFIED EMAIL */}
-
-        {unverifiedEmail && (
-
-          <div
-            style={{
-              padding: "20px",
-              borderRadius: "10px",
-              background:
-                "rgba(245,124,0,0.06)",
-            }}
+          {/* Form */}
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handleSubmit}
+            size="large"
+            requiredMark={false}
           >
-
-            <h3
-              style={{
-                color: "#F57C00",
-              }}
-            >
-              Email Not Verified
-            </h3>
-
-            <p>
-              Your email:
-              <strong>
-                {" "}
-                {unverifiedEmail}
-              </strong>
-            </p>
-
-            <button
-              onClick={
-                handleResendVerificationEmail
-              }
-              className="auth-submit-btn"
-              disabled={
-                isResendingVerification
-              }
-            >
-              {isResendingVerification
-                ? "Sending..."
-                : "Resend Verification Code"}
-            </button>
-          </div>
-        )}
-
-        {/* FORGOT PASSWORD FLOW */}
-
-        {showForgotPassword &&
-          authStep === "initial" && (
-
-            <ForgotPassword
-              onClose={() => {
-                setShowForgotPassword(
-                  false
-                );
-
-                setAuthStep("initial");
-
-                setForgotPasswordData(
-                  null
-                );
-              }}
-              onNext={
-                handleForgotPasswordNext
-              }
-            />
-          )}
-
-        {showForgotPassword &&
-          authStep === "verifyOtp" && (
-
-            <VerifyResetOtp
-              email={
-                forgotPasswordData.email
-              }
-              onClose={() => {
-                setShowForgotPassword(
-                  false
-                );
-
-                setAuthStep("initial");
-
-                setForgotPasswordData(
-                  null
-                );
-              }}
-              onNext={
-                handleVerifyOtpNext
-              }
-            />
-          )}
-
-        {showForgotPassword &&
-          authStep ===
-            "resetPassword" && (
-
-            <ResetPassword
-              email={
-                forgotPasswordData.email
-              }
-              otp={
-                forgotPasswordData.otp
-              }
-              onClose={() => {
-                setShowForgotPassword(
-                  false
-                );
-
-                setAuthStep("initial");
-
-                setForgotPasswordData(
-                  null
-                );
-              }}
-              onSuccess={
-                handleResetPasswordSuccess
-              }
-            />
-          )}
-
-        {/* OTP VERIFICATION */}
-
-        {!showForgotPassword &&
-        !unverifiedEmail &&
-        showOtpVerification ? (
-
-          <VerifyOtp
-            email={signupEmail}
-            onClose={onClose}
-            onSuccess={() => {
-
-              setMessage({
-                type: "success",
-                text:
-                  "Email verified successfully",
-              });
-
-              setTimeout(() => {
-
-                setShowOtpVerification(
-                  false
-                );
-
-                setMode("login");
-
-                setFormData({
-                  username: "",
-                  email: "",
-                  password: "",
-                });
-
-              }, 1500);
-            }}
-          />
-
-        ) : !showForgotPassword &&
-          !unverifiedEmail ? (
-
-          <>
-            {/* HEADER */}
-
-            <div className="auth-header">
-
-              <h2 className="auth-title">
-                {mode === "signup"
-                  ? "Create Account"
-                  : "Welcome Back"}
-              </h2>
-
-              <p className="auth-subtitle">
-                {mode === "signup"
-                  ? "Join millions learning online"
-                  : "Sign in to your account"}
-              </p>
-            </div>
-
-            {/* FORM */}
-
-            <form
-              onSubmit={handleSubmit}
-              className="auth-form"
-            >
-
-              {mode === "signup" && (
-
-                <div className="auth-form-group">
-
-                  <label
-                    htmlFor="username"
-                    className="auth-label"
-                  >
-                    Full Name
-                  </label>
-
-                  <input
-                    id="username"
-                    name="username"
-                    type="text"
-                    placeholder="Enter your full name"
-                    value={
-                      formData.username
-                    }
-                    onChange={
-                      handleChange
-                    }
-                    className={`auth-input ${
-                      errors.username
-                        ? "auth-input-error"
-                        : ""
-                    }`}
-                  />
-
-                  {errors.username && (
-
-                    <span className="auth-error-msg">
-                      {
-                        errors.username
-                      }
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* EMAIL */}
-
-              <div className="auth-form-group">
-
-                <label
-                  htmlFor="email"
-                  className="auth-label"
-                >
-                  Email Address
-                </label>
-
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={formData.email}
-                  onChange={
-                    handleChange
-                  }
-                  className={`auth-input ${
-                    errors.email
-                      ? "auth-input-error"
-                      : ""
-                  }`}
+            {/* Username (signup only) */}
+            {mode === "signup" && (
+              <Form.Item
+                name="username"
+                label={<Text strong className="!text-[13px]">Full Name</Text>}
+                rules={[{ required: true, message: "Username is required" }]}
+              >
+                <Input
+                  prefix={<UserOutlined className="text-text-muted" />}
+                  placeholder="Enter your full name"
+                  className="!rounded-lg"
                 />
-
-                {errors.email && (
-
-                  <span className="auth-error-msg">
-                    {errors.email}
-                  </span>
-                )}
-              </div>
-
-              {/* PASSWORD */}
-
-              <div className="auth-form-group">
-
-                <label
-                  htmlFor="password"
-                  className="auth-label"
-                >
-                  Password
-                </label>
-
-                <div className="auth-password-wrapper">
-
-                  <input
-                    id="password"
-                    name="password"
-                    type={
-                      showPassword
-                        ? "text"
-                        : "password"
-                    }
-                    placeholder="Enter your password"
-                    value={
-                      formData.password
-                    }
-                    onChange={
-                      handleChange
-                    }
-                    className={`auth-input ${
-                      errors.password
-                        ? "auth-input-error"
-                        : ""
-                    }`}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowPassword(
-                        (p) => !p
-                      )
-                    }
-                    className="auth-toggle-password"
-                  >
-                    {showPassword
-                      ? "Hide"
-                      : "Show"}
-                  </button>
-                </div>
-
-                {errors.password && (
-
-                  <span className="auth-error-msg">
-                    {errors.password}
-                  </span>
-                )}
-              </div>
-
-              {/* SUBMIT */}
-
-              <button
-                type="submit"
-                className="auth-submit-btn"
-              >
-                {mode === "signup"
-                  ? "Create Account"
-                  : "Sign In"}
-              </button>
-            </form>
-
-            {/* FORGOT PASSWORD */}
-
-            {mode === "login" && (
-
-              <button
-                type="button"
-                onClick={() =>
-                  setShowForgotPassword(
-                    true
-                  )
-                }
-                style={{
-                  marginTop: "12px",
-                  background: "none",
-                  border: "none",
-                  color: "#007bff",
-                  cursor: "pointer",
-                }}
-              >
-                Forgot Password?
-              </button>
+              </Form.Item>
             )}
 
-            {/* SWITCH */}
+            {/* Email */}
+            <Form.Item
+              name="email"
+              label={<Text strong className="!text-[13px]">Email Address</Text>}
+              rules={[
+                { required: true, message: "Email is required" },
+                { type: "email", message: "Please enter a valid email" },
+              ]}
+            >
+              <Input
+                prefix={<MailOutlined className="text-text-muted" />}
+                placeholder="Enter your email"
+                className="!rounded-lg"
+              />
+            </Form.Item>
 
-            <div className="auth-switch">
+            {/* Password */}
+            <Form.Item
+              name="password"
+              label={<Text strong className="!text-[13px]">Password</Text>}
+              rules={[
+                { required: true, message: "Password is required" },
+                { min: 8, message: "Password must be at least 8 characters" },
+              ]}
+            >
+              <Input.Password
+                prefix={<LockOutlined className="text-text-muted" />}
+                placeholder="Enter your password"
+                className="!rounded-lg"
+              />
+            </Form.Item>
 
-              <p className="auth-switch-text">
+            {/* Forgot password link (login mode) */}
+            {mode === "login" && (
+              <div className="text-right -mt-3 mb-4">
+                <Button
+                  type="link"
+                  onClick={() => setShowForgotPassword(true)}
+                  className="!p-0 !text-sm !font-semibold"
+                >
+                  Forgot Password?
+                </Button>
+              </div>
+            )}
 
-                {mode === "signup"
-                  ? "Already have an account?"
-                  : "Don't have an account?"}
-              </p>
-
-              <button
-                type="button"
-                onClick={toggleMode}
-                className="auth-switch-btn"
+            {/* Submit */}
+            <Form.Item className="!mb-0">
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={loading}
+                block
+                size="large"
+                className="!rounded-lg !font-semibold !h-11"
               >
-                {mode === "signup"
-                  ? "Sign In"
-                  : "Create Account"}
-              </button>
-            </div>
+                {mode === "signup" ? "Create Account" : "Sign In"}
+              </Button>
+            </Form.Item>
+          </Form>
 
-            {/* FOOTER */}
+          {/* Switch mode */}
+          <Divider className="!my-5" />
+          <div className="text-center mb-4">
+            <Text type="secondary" className="!text-sm">
+              {mode === "signup"
+                ? "Already have an account? "
+                : "Don't have an account? "}
+            </Text>
+            <Button
+              type="link"
+              onClick={toggleMode}
+              className="!p-0 !font-bold !text-sm"
+            >
+              {mode === "signup" ? "Sign In" : "Create Account"}
+            </Button>
+          </div>
 
-            <div className="auth-footer">
-
-              <a href="#privacy">
-                Privacy Policy
-              </a>
-
-              <span className="auth-footer-separator">
-                •
-              </span>
-
-              <a href="#terms">
-                Terms of Service
-              </a>
-            </div>
-          </>
-        ) : null}
-      </div>
-    </div>
+          {/* Footer */}
+          <div className="flex justify-center items-center gap-2 text-xs text-text-light">
+            <Link href="#privacy" className="!text-xs">Privacy Policy</Link>
+            <span className="text-border">•</span>
+            <Link href="#terms" className="!text-xs">Terms of Service</Link>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 }

@@ -1,12 +1,25 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { ConfigProvider } from 'antd'
+import "antd/dist/reset.css";
 import './index.css'
-import './styles/global.css'
-import './styles/layout.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: "#0066CC",
+          colorSuccess: "#00B4A6",
+          colorWarning: "#F57C00",
+          colorError: "#D32F2F",
+          borderRadius: 8,
+          fontFamily: "'Segoe UI', 'Helvetica Neue', -apple-system, sans-serif",
+        },
+      }}
+    >
+      <App />
+    </ConfigProvider>
   </StrictMode>,
 )
