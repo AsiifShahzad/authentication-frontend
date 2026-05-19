@@ -1,29 +1,20 @@
 import { useRef, useEffect, useState } from "react";
 import { Modal, Input, Button, Typography, Alert, Tag } from "antd";
-import {
-  SafetyCertificateOutlined,
-  ClockCircleOutlined,
-  WarningOutlined,
-} from "@ant-design/icons";
+import { SafetyCertificateOutlined, ClockCircleOutlined, WarningOutlined } from "@ant-design/icons";
+import { useNotificationStore } from "../../store/notificationStore";
 
 const { Title, Text } = Typography;
 
-export default function OtpPanel({
-  title,
-  subtitle,
-  email,
-  onClose,
-  onVerify,      
-  onResend,     
-}) {
+export default function OtpPanel({ title, subtitle, email, onClose, onVerify, onResend }) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
   const [resendTimer, setResendTimer] = useState(0);
-  const [expiryTimer, setExpiryTimer] = useState(900); // 15 min
+  // 15 minute OTP expiry timer
+  const [expiryTimer, setExpiryTimer] = useState(900);
   const inputsRef = useRef([]);
+  const { showSuccess, showError } = useNotificationStore();
 
   /* ---------- timers ---------- */
   useEffect(() => {
@@ -64,9 +55,15 @@ export default function OtpPanel({
 
   /* ---------- verify ---------- */
   const handleSubmit = async () => {
-    if (isExpired) { setError("OTP expired. Request a new one."); return; }
+    if (isExpired) { 
+      setError("OTP expired. Request a new one."); 
+      return; 
+    }
     const finalOtp = otp.join("");
-    if (finalOtp.length < 6) { setError("Please enter all 6 digits"); return; }
+    if (finalOtp.length < 6) { 
+      setError("Please enter all 6 digits"); 
+      return; 
+    }
     try {
       setLoading(true);
       setError("");
@@ -81,11 +78,10 @@ export default function OtpPanel({
   /* ---------- resend ---------- */
   const handleResend = async () => {
     setError("");
-    setSuccessMsg("");
     try {
       setResendLoading(true);
       await onResend();
-      setSuccessMsg("New OTP sent to your email!");
+      showSuccess("New OTP sent to your email!");
       setResendTimer(60);
       setExpiryTimer(900);
       setOtp(["", "", "", "", "", ""]);

@@ -1,29 +1,25 @@
-/**
- * ForgotPassword.jsx
- * Ant Design + Tailwind — no vanilla CSS imports.
- */
-
 import { useState } from "react";
 import { Modal, Form, Input, Button, Typography, Alert } from "antd";
 import { MailOutlined } from "@ant-design/icons";
 import { forgotPassword } from "../../services/authApi";
+import { useNotificationStore } from "../../store/notificationStore";
 
 const { Title, Text } = Typography;
 
 export default function ForgotPassword({ onClose, onNext }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { showError, showSuccess } = useNotificationStore();
 
   const handleSubmit = async ({ email }) => {
-    setError("");
     try {
       setLoading(true);
       const response = await forgotPassword(email);
       console.log("OTP sent:", response);
+      showSuccess("OTP sent to your email");
       onNext({ email });
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to send OTP");
+      showError(err.response?.data?.message || "Failed to send OTP");
     } finally {
       setLoading(false);
     }
@@ -51,16 +47,6 @@ export default function ForgotPassword({ onClose, onNext }) {
           Enter your email and we'll send you a reset code
         </Text>
       </div>
-
-      {/* Error */}
-      {error && (
-        <Alert
-          type="error"
-          message={error}
-          showIcon
-          className="mb-4 !rounded-lg"
-        />
-      )}
 
       {/* Form */}
       <Form form={form} layout="vertical" onFinish={handleSubmit} size="large">

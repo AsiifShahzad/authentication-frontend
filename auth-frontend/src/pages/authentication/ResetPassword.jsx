@@ -2,23 +2,24 @@ import { useState } from "react";
 import { Modal, Form, Input, Button, Typography, Alert } from "antd";
 import { LockOutlined } from "@ant-design/icons";
 import { resetPassword } from "../../services/authApi";
+import { useNotificationStore } from "../../store/notificationStore";
 
 const { Title, Text } = Typography;
 
 export default function ResetPassword({ email, otp, onClose, onSuccess }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { showError, showSuccess } = useNotificationStore();
 
   const handleSubmit = async ({ newPassword }) => {
-    setError("");
     try {
       setLoading(true);
       const response = await resetPassword({ email, otp, newPassword });
       console.log("Password reset:", response);
+      showSuccess("Password reset successfully");
       if (onSuccess) onSuccess();
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to reset password");
+      showError(err.response?.data?.message || "Failed to reset password");
     } finally {
       setLoading(false);
     }
@@ -45,16 +46,6 @@ export default function ResetPassword({ email, otp, onClose, onSuccess }) {
           Choose a strong new password
         </Text>
       </div>
-
-      {/* Error */}
-      {error && (
-        <Alert
-          type="error"
-          message={error}
-          showIcon
-          className="mb-4 !rounded-lg"
-        />
-      )}
 
       {/* Form */}
       <Form form={form} layout="vertical" onFinish={handleSubmit} size="large">

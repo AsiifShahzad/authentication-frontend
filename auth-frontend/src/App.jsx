@@ -1,25 +1,23 @@
-import { useState } from "react";
 import AuthModal from "./pages/authentication/AuthModal";
+import { useAuthStore } from "./store/authStore";
 
 function App() {
-  const [showAuth, setShowAuth] = useState(true);
+  // Read authenticated state from global store
+  const { isAuthenticated, logout } = useAuthStore();
 
   return (
     <div>
-      {!showAuth && (
+      {isAuthenticated && (
         <div style={{ padding: "20px" }}>
           <h1>Home Page</h1>
-          <button onClick={() => setShowAuth(true)}>
-            Open Auth
+          <button onClick={logout}>
+            Logout
           </button>
         </div>
       )}
 
-      {showAuth && (
-        <AuthModal 
-          onClose={() => setShowAuth(false)}
-          onLoginSuccess={() => setShowAuth(false)}
-        />
+      {!isAuthenticated && (
+        <AuthModal />
       )}
     </div>
   );
