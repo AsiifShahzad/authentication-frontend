@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Form } from "antd";
 import { Modal, Input, Button, Typography, Alert, Divider, Space } from "antd";
 import { UserOutlined, MailOutlined, LockOutlined, WarningOutlined } from "@ant-design/icons";
@@ -14,6 +14,7 @@ const { Title, Text, Link } = Typography;
 
 export default function AuthModal() {
   const [form] = Form.useForm();
+  const isMountedRef = useRef(true);
 
   // Local form workflow state
   const [mode, setMode] = useState("signup");
@@ -28,8 +29,30 @@ export default function AuthModal() {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   const { isAuthenticated, setUser } = useAuthStore();
-
   const { message, showMessage, clearMessage, showSuccess, showError } = useNotificationStore();
+
+  // Cleanup on unmount - prevent memory leaks
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Helper function to reset auth flow state
+  const resetAuthFlow = () => {
+    if (isMountedRef.current) {
+      setMode("signup");
+      setCurrentStep("initial");
+      setEmail("");
+      setOtpEmail("");
+      setForgotPasswordData(null);
+      setUnverifiedEmail(null);
+      setLoading(false);
+      setIsResendingOtp(false);
+      setShowOtpVerification(false);
+      setShowForgotPassword(false);
+    }
+  };
 
 
   // Handle username - remove numbers in real-time
@@ -47,42 +70,35 @@ export default function AuthModal() {
       setLoading(true);
       if (mode === "signup") {
         const response = await signupUser(values);
-        console.log("Signup success:", response);
-        // Show OTP verification modal
-        setShowOtpVerification(true);
-        setOtpEmail(values.email);
-        showSuccess("OTP sent to your email");
+        if (isMountedRef.current) {
+          setShowOtpVerification(true);
+          setOtpEmail(values.email);
+          showSuccess("OTP sent to your email");
+        }
       } else {
         const response = await loginUser(values);
-        console.log("Login success:", response);
-        // Store token and user info
-        setUser(response.user, response.token);
-        showSuccess("Login successful");
-        // Auth state will automatically hide modal via isAuthenticated check
-        setMode("login");
-        setCurrentStep("initial");
-        setEmail("");
-        setOtpEmail("");
-        setForgotPasswordData(null);
-        setUnverifiedEmail(null);
-        setLoading(false);
-        setIsResendingOtp(false);
-        setShowOtpVerification(false);
-        setShowForgotPassword(false);
+        if (isMountedRef.current) {
+          setUser(response.user, response.token);
+          showSuccess("Login successful");
+        }
       }
     } catch (error) {
-      const errorMessage = error.response?.data?.message || "Something went wrong";
-      const isUnverified =
-        errorMessage.toLowerCase().includes("not verified") ||
-        errorMessage.toLowerCase().includes("verify");
+      if (isMountedRef.current) {
+        const errorMessage = error.response?.data?.message || "Something went wrong";
+        const isUnverified =
+          errorMessage.toLowerCase().includes("not verified") ||
+          errorMessage.toLowerCase().includes("verify");
 
-      if (isUnverified && mode === "login") {
-        setUnverifiedEmail(values.email);
-      } else {
-        showError(errorMessage);
+        if (isUnverified && mode === "login") {
+          setUnverifiedEmail(values.email);
+        } else {
+          showError(errorMessage);
+        }
       }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -106,11 +122,13 @@ export default function AuthModal() {
 
   const handleResetPasswordSuccess = () => {
     showSuccess("Password reset successfully");
-    setTimeout(() => {
-      setShowForgotPassword(false);
-      setCurrentStep("initial");
-      setForgotPasswordData(null);
-      setMode("login");
+    const timer = setTimeout(() => {
+      if (isMountedRef.current) {
+        setShowForgotPassword(false);
+        setCurrentStep("initial");
+        setForgotPasswordData(null);
+        setMode("login");
+      }
     }, 1200);
   };
 
@@ -119,16 +137,24 @@ export default function AuthModal() {
     try {
       setIsResendingOtp(true);
       await resendOtp(unverifiedEmail);
-      showSuccess("Verification code sent!");
-      setTimeout(() => {
-        setShowOtpVerification(true);
-        setOtpEmail(unverifiedEmail);
-        setUnverifiedEmail(null);
-      }, 1200);
+      if (isMountedRef.current) {
+        showSuccess("Verification code sent!");
+        const timer = setTimeout(() => {
+          if (isMountedRef.current) {
+            setShowOtpVerification(true);
+            setOtpEmail(unverifiedEmail);
+            setUnverifiedEmail(null);
+          }
+        }, 1200);
+      }
     } catch (error) {
-      showError(error.response?.data?.message || "Failed to resend code");
+      if (isMountedRef.current) {
+        showError(error.response?.data?.message || "Failed to resend code");
+      }
     } finally {
-      setIsResendingOtp(false);
+      if (isMountedRef.current) {
+        setIsResendingOtp(false);
+      }
     }
   };
 
@@ -215,10 +241,11 @@ export default function AuthModal() {
       {/* Global message */}
       {message.text && (
         <Alert
-          type={message.type === "success" ? "success" : "error"}
+          type={message.type || "info"}
           message={message.text}
           showIcon
           className="mb-5 !rounded-lg"
+          closable
         />
       )}
       {/* Unverified email banner */}

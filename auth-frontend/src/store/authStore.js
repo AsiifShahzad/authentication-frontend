@@ -33,14 +33,6 @@ export const useAuthStore = create(
           token: null,
           isAuthenticated: false,
         }),
-
-      // Reset auth data
-      clearAuth: () =>
-        set({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-        }),
     }),
     {
       name: "auth-store",

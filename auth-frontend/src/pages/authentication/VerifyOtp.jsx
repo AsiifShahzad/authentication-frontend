@@ -8,18 +8,16 @@ export default function VerifyOtp({ email, onSuccess }) {
   const handleVerify = async (otp) => {
     try {
       const response = await verifyEmailOtp({ email, otp });
-      console.log("OTP verified:", response);
       if (onSuccess) onSuccess(response);
     } catch (err) {
       showError(err.response?.data?.message || "OTP verification failed");
-      throw err; // Re-throw to let OtpPanel handle the error display
+      throw err;
     }
   };
 
   const handleResend = async () => {
     try {
-      const response = await resendOtp(email);
-      console.log("OTP resent:", response);
+      await resendOtp(email);
     } catch (err) {
       showError(err.response?.data?.message || "Failed to resend OTP");
       throw err;
