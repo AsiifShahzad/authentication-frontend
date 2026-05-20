@@ -101,4 +101,16 @@ export const updateUserProfile = async (profileData) => {
   return response.data;
 };
 
+export const uploadAvatar = async (formData) => {
+  const response = await authApi.post("/profile/avatar", formData, {
+    transformRequest: [
+      (data, headers) => {
+        delete headers["Content-Type"];
+        return data;
+      },
+    ],
+  });
+  return response.data;
+};
+
 export default authApi;

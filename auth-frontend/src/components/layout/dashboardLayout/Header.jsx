@@ -1,5 +1,9 @@
 import { Layout, Button, Dropdown, Space } from "antd";
-import { LogoutOutlined, MenuOutlined, UserOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
+import {
+  LogoutOutlined,
+  MenuOutlined,
+  SettingOutlined,
+} from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore, authActions } from "../../../store/authStore";
 import { notificationActions } from "../../../store/notificationStore";
@@ -12,10 +16,8 @@ export default function Header({ onMenuClick }) {
   const user = useAuthStore((s) => s.user);
 
   const handleLogout = () => {
-    // Show logout success message first
     notificationActions.showSuccess("Logged out successfully!");
 
-    // Then clear auth state and navigate home
     setTimeout(() => {
       authActions.logout();
       navigate("/");
@@ -25,8 +27,21 @@ export default function Header({ onMenuClick }) {
   const menuItems = [
     {
       key: "profile",
-      label: "View Profile",
+      label: (
+        <div className="py-1 min-w-[200px]">
+          <UserProfileCard user={user} size="large" />
+        </div>
+      ),
       disabled: true,
+    },
+    {
+      type: "divider",
+    },
+    {
+      key: "settings",
+      label: "Account Settings",
+      icon: <SettingOutlined />,
+      onClick: () => navigate("/dashboard/settings"),
     },
     {
       type: "divider",
@@ -42,35 +57,24 @@ export default function Header({ onMenuClick }) {
 
   return (
     <AntHeader
-      className="!bg-white !px-6 !py-0 !shadow-sm flex items-center justify-between sticky top-0 z-50"
+      className="!bg-white/95 !backdrop-blur-sm !px-4 md:!px-6 !py-0 !border-b !border-slate-100 flex items-center justify-between !shrink-0 z-50"
       style={{
         height: 70,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.04)",
       }}
     >
-      {/* Left: Menu Icon for Mobile */}
       <Button
         type="text"
         icon={<MenuOutlined style={{ fontSize: 18 }} />}
         onClick={onMenuClick}
         aria-label="Open navigation menu"
-        className="!hidden md:!flex lg:!hidden"
+        className="!flex lg:!hidden !items-center !justify-center"
       />
 
-      {/* Center: Logo + App Name */}
-      <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate('/')}
-        >
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-          <SafetyCertificateOutlined className="text-white text-lg" />
-        </div>
-        <span className="font-extrabold text-xl tracking-tight text-slate-950">MyApp</span>
-      </div>
-
-      {/* Right: User Profile & Logout */}
-      <Space size={16} style={{ marginLeft: "auto" }}>
-        {/* Profile Dropdown */}
+      <Space size={12} style={{ marginLeft: "auto" }}>
         <Dropdown
           menu={{ items: menuItems }}
           trigger={["click"]}
@@ -79,13 +83,12 @@ export default function Header({ onMenuClick }) {
           <Button
             type="text"
             aria-label="User menu"
-            className="!p-2 !h-auto hover:!bg-gray-100 rounded-lg transition"
+            className="!px-2 !py-1.5 !h-auto hover:!bg-slate-50 !rounded-lg transition-colors"
           >
             <UserProfileCard user={user} size="small" />
           </Button>
         </Dropdown>
 
-        {/* Desktop Logout Button */}
         <Button
           type="primary"
           danger

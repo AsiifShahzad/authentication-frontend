@@ -1,9 +1,19 @@
 import { Layout, Menu } from "antd";
-import { InfoCircleOutlined, SettingOutlined } from "@ant-design/icons";
+import {
+  InfoCircleOutlined,
+  SettingOutlined,
+  SafetyCertificateOutlined,
+} from "@ant-design/icons";
 
 const { Sider } = Layout;
 
-export default function Sidebar({ collapsed, onCollapse, isMobile, currentPage, onNavigate }) {
+export default function Sidebar({
+  collapsed,
+  onCollapse,
+  isMobile,
+  currentPage,
+  onNavigate,
+}) {
   const menuItems = [
     {
       key: "about",
@@ -29,22 +39,47 @@ export default function Sidebar({ collapsed, onCollapse, isMobile, currentPage, 
       collapsedWidth={0}
       style={{
         backgroundColor: "#fff",
-        borderRight: "1px solid #f0f0f0",
+        borderRight: "1px solid #f1f5f9",
+        ...(isMobile
+          ? {}
+          : {
+              height: "100vh",
+              position: "sticky",
+              top: 0,
+              alignSelf: "flex-start",
+              overflowY: "auto",
+              flexShrink: 0,
+            }),
       }}
       trigger={null}
-      className={isMobile ? "!fixed !left-0 !top-0 !h-screen !z-40 !shadow-lg" : ""}
+      className={
+        isMobile ? "!fixed !left-0 !top-0 !h-screen !z-40 !shadow-xl" : ""
+      }
     >
-      {/* Logo/Branding */}
-      <div className="p-6 border-b">
-        <h2 className="text-lg font-bold text-primary m-0">Dashboard</h2>
+      <div
+        className={`flex items-center border-b border-slate-100 ${
+          collapsed ? "justify-center p-4" : "gap-2.5 px-5 py-5"
+        }`}
+      >
+        <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20">
+          <SafetyCertificateOutlined className="text-white text-base" />
+        </div>
+        {!collapsed && (
+          <div>
+            <h2 className="text-base font-bold text-slate-900 m-0 leading-tight">
+              MyApp
+            </h2>
+            <p className="text-xs text-slate-400 m-0 mt-0.5">Dashboard</p>
+          </div>
+        )}
       </div>
 
-      {/* Menu */}
       <Menu
         mode="inline"
         selectedKeys={[currentPage]}
         items={menuItems}
-        className="!border-r-0"
+        className="!border-r-0 !px-2 !pt-3"
+        style={{ background: "transparent" }}
       />
     </Sider>
   );

@@ -42,7 +42,7 @@ export default function Dashboard() {
   };
 
   return (
-    <Layout className="!min-h-screen !bg-gray-50">
+    <Layout className="!h-screen !overflow-hidden !bg-slate-50">
       {/* Desktop Sidebar - visible only on lg+ screens */}
       {!isMobile && (
         <Sidebar
@@ -61,8 +61,8 @@ export default function Dashboard() {
           open={sidebarDrawerOpen}
           closeIcon={null}
           placement="left"
-          width={250}
-          bodyStyle={{ padding: 0 }}
+          size={250}
+          styles={{ body: { padding: 0 } }}
         >
           <Sidebar
             collapsed={false}
@@ -75,12 +75,12 @@ export default function Dashboard() {
       )}
 
       {/* Main Content Layout */}
-      <Layout className="!bg-gray-50">
+      <Layout className="!flex-1 !flex !flex-col !min-h-0 !min-w-0 !overflow-hidden !bg-slate-50">
         {/* Header */}
         <Header onMenuClick={handleMenuClick} />
 
         {/* Page Content */}
-        <Content className="!bg-gray-50 !overflow-auto">
+        <Content className="!flex-1 !min-h-0 !overflow-y-auto !bg-slate-50">
           <Outlet />
         </Content>
       </Layout>

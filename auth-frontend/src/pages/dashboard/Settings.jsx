@@ -1,22 +1,35 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Card,
   Form,
   Input,
   Button,
-  Space,
   DatePicker,
   Select,
   Radio,
   Spin,
   Alert,
+  Avatar,
+  Typography,
 } from "antd";
-import { SaveOutlined, EditOutlined } from "@ant-design/icons";
+import {
+  SaveOutlined,
+  EditOutlined,
+  UserOutlined,
+  CameraOutlined,
+  MailOutlined,
+  EnvironmentOutlined,
+  IdcardOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import { useAuthStore, authActions } from "../../store/authStore";
 import { useNotifications } from "../../store/notificationStore";
-import { updateUserProfile } from "../../services/authApi";
+import { updateUserProfile, uploadAvatar } from "../../services/authApi";
 import { getCodeList } from "country-list";
+
+const { Text, Title } = Typography;
+
+const AVATAR_PRIMARY = "#0066CC";
 
 const genderOptions = [
   { label: "Male", value: "male" },
@@ -27,9 +40,11 @@ const genderOptions = [
 export default function Settings() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const user = useAuthStore((s) => s.user);
   const { showSuccess, showError } = useNotifications();
+  const fileInputRef = useRef(null);
 
   const countryOptions = useMemo(() => {
     const countries = Object.entries(getCodeList());
@@ -50,15 +65,53 @@ export default function Settings() {
     });
   };
 
- useEffect(() => {
-  if (user && !isEditing) {
-    populateForm(user);
-  }
-}, [user?.username, user?.dateOfBirth, user?.country, user?.gender, isEditing]);
+  useEffect(() => {
+    if (user && !isEditing) {
+      populateForm(user);
+    }
+  }, [user?.username, user?.dateOfBirth, user?.country, user?.gender, isEditing]);
 
-  const handleEdit = () => {
+  const handleEdit = (event) => {
+    event?.preventDefault?.();
     populateForm(user);
     setIsEditing(true);
+  };
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!validTypes.includes(file.type)) {
+      showError("Only JPG, PNG and WebP images are allowed");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showError("Image must be smaller than 2MB");
+      return;
+    }
+
+    try {
+      setAvatarUploading(true);
+      const formData = new FormData();
+      formData.append("avatar", file);
+      const response = await uploadAvatar(formData);
+      const newImageUrl = response?.data?.profileImage;
+      if (newImageUrl) {
+        authActions.updateProfileImage(newImageUrl);
+        showSuccess("Profile picture updated successfully");
+      } else {
+        showError("Avatar upload failed. Please try again.");
+      }
+    } catch (error) {
+      const msg =
+        error.response?.data?.message ||
+        "Avatar upload failed. Please try again.";
+      showError(msg);
+    } finally {
+      setAvatarUploading(false);
+      event.target.value = "";
+    }
   };
 
   const handleSubmit = async (values) => {
@@ -77,7 +130,6 @@ export default function Settings() {
       const response = await updateUserProfile(formattedData);
       const updatedUser = response?.data?.data ?? response?.data;
       console.log("🔍 updatedUser extracted:", updatedUser);
-
 
       if (updatedUser) {
         authActions.updateUser({
@@ -113,7 +165,10 @@ export default function Settings() {
       console.error("❌ Error message:", error.response?.data?.message);
       console.error("❌ Full error data:", error.response?.data);
 
-      if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      if (
+        error.response?.data?.errors &&
+        Array.isArray(error.response.data.errors)
+      ) {
         error.response.data.errors.forEach((err, idx) => {
           console.error(`  Error ${idx + 1}:`, JSON.stringify(err));
         });
@@ -124,168 +179,212 @@ export default function Settings() {
       } else if (error.response?.status === 400) {
         const fieldError = error.response?.data?.errors?.[0];
         if (fieldError) {
-          showError(`${fieldError.field || "Validation"}: ${fieldError.message || error.response.data.message}`);
+          showError(
+            `${fieldError.field || "Validation"}: ${fieldError.message || error.response.data.message}`
+          );
         } else {
-          showError(error.response?.data?.message || "Invalid profile data. Please check your entries.");
+          showError(
+            error.response?.data?.message ||
+              "Invalid profile data. Please check your entries."
+          );
         }
       } else {
-        showError(error.response?.data?.message || "Failed to update profile. Please try again.");
+        showError(
+          error.response?.data?.message ||
+            "Failed to update profile. Please try again."
+        );
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCancel = () => {
-    populateForm(user);
-    form.setFields([
-      { name: "username", touched: false, errors: [] },
-      { name: "dateOfBirth", touched: false, errors: [] },
-      { name: "country", touched: false, errors: [] },
-      { name: "gender", touched: false, errors: [] },
-    ]);
-    setIsEditing(false);
-  };
-
   return (
-    <div className="p-6">
-      <div className="max-w-2xl">
-        <Card
-          title="Profile Settings"
-          className="!shadow-sm !rounded-lg"
-          extra={
-            !isEditing && (
+    <div className="dashboard-page">
+      <div className="dashboard-page-header">
+        <Title level={2} className="dashboard-page-title">
+          Settings
+        </Title>
+        <Text className="dashboard-page-desc block">
+          Update your profile picture and personal information.
+        </Text>
+      </div>
+
+      <Card className="dashboard-card">
+        <div className="flex flex-col items-center pb-6 mb-6 border-b border-slate-100">
+          <div className="relative inline-block">
+            <Spin spinning={avatarUploading}>
+              <Avatar
+                size={104}
+                src={user?.profileImage || undefined}
+                alt="Profile avatar"
+                style={{ backgroundColor: AVATAR_PRIMARY, cursor: "pointer" }}
+                className="hover:opacity-90 transition-opacity !border-4 !border-slate-50 shadow-md"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {user?.username?.[0]?.toUpperCase() || <UserOutlined />}
+              </Avatar>
+            </Spin>
+            <button
+              type="button"
+              aria-label="Change profile picture"
+              className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary/30 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={avatarUploading}
+            >
+              <CameraOutlined />
+            </button>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              ref={fileInputRef}
+              onChange={handleAvatarChange}
+            />
+          </div>
+          <Title level={4} className="!mt-4 !mb-0 !text-slate-900">
+            {user?.username || "User"}
+          </Title>
+          <Text type="secondary" className="!text-slate-500 flex items-center gap-1.5 mt-1">
+            <MailOutlined />
+            {user?.email}
+          </Text>
+          <Text type="secondary" className="!text-xs !text-slate-400 mt-2">
+            Click avatar to upload · JPG, PNG or WebP · Max 2MB
+          </Text>
+        </div>
+
+        <Spin spinning={loading}>
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handleSubmit}
+            requiredMark={false}
+          >
+            <Form.Item
+              label={
+                <span className="font-semibold text-sm text-slate-700">
+                  Username
+                </span>
+              }
+              name="username"
+              rules={[
+                { required: true, message: "Username is required" },
+                { min: 3, message: "Username must be at least 3 characters" },
+                {
+                  max: 50,
+                  message: "Username must not exceed 50 characters",
+                },
+                {
+                  pattern: /^[a-zA-Z\s]*$/,
+                  message: "Username can only contain letters and spaces",
+                },
+              ]}
+            >
+              <Input
+                prefix={<UserOutlined className="text-slate-400" />}
+                placeholder="Enter your full name"
+                className="!rounded-lg"
+                size="large"
+                disabled={!isEditing}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label={
+                <span className="font-semibold text-sm text-slate-700">
+                  Date of Birth
+                </span>
+              }
+              name="dateOfBirth"
+              rules={[
+                {
+                  validator: (_, value) => {
+                    if (!value) return Promise.resolve();
+                    if (value.isAfter(dayjs())) {
+                      return Promise.reject(
+                        new Error("Date of birth cannot be in the future")
+                      );
+                    }
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            >
+              <DatePicker
+                className="w-full !rounded-lg"
+                size="large"
+                placeholder="Select your date of birth"
+                disabled={!isEditing}
+                disabledDate={(current) =>
+                  current && current > dayjs().endOf("day")
+                }
+              />
+            </Form.Item>
+
+            <Form.Item
+              label={
+                <span className="font-semibold text-sm text-slate-700">
+                  Country
+                </span>
+              }
+              name="country"
+            >
+              <Select
+                placeholder="Select your country"
+                options={countryOptions}
+                className="!rounded-lg"
+                size="large"
+                showSearch
+                disabled={!isEditing}
+                suffixIcon={<EnvironmentOutlined className="text-slate-400" />}
+                filterOption={(input, option) =>
+                  option.label.toLowerCase().includes(input.toLowerCase())
+                }
+              />
+            </Form.Item>
+
+            <Form.Item
+              label={
+                <span className="font-semibold text-sm text-slate-700 flex items-center gap-1.5">
+                  <IdcardOutlined className="text-slate-400" />
+                  Gender
+                </span>
+              }
+              name="gender"
+            >
+              <Radio.Group
+                options={genderOptions}
+                disabled={!isEditing}
+                className="!flex !flex-wrap !gap-2"
+              />
+            </Form.Item>
+
+            <Form.Item className="!mb-0 !mt-2">
               <Button
                 type="primary"
-                icon={<EditOutlined />}
-                onClick={handleEdit}
+                htmlType={isEditing ? "submit" : "button"}
+                onClick={!isEditing ? handleEdit : undefined}
+                loading={loading}
+                disabled={loading}
+                icon={isEditing ? <SaveOutlined /> : <EditOutlined />}
+                size="large"
                 className="!rounded-lg"
               >
-                Edit Profile
+                {isEditing ? "Update Profile" : "Edit Profile"}
               </Button>
-            )
-          }
-        >
-          <Spin spinning={loading}>
-            <Form
-              form={form}
-              layout="vertical"
-              onFinish={handleSubmit}
-              requiredMark={false}
-            >
-              {/* Username */}
-              <Form.Item
-                label={<span className="font-semibold text-sm">Username</span>}
-                name="username"
-                rules={[
-                  { required: true, message: "Username is required" },
-                  { min: 3, message: "Username must be at least 3 characters" },
-                  { max: 50, message: "Username must not exceed 50 characters" },
-                  {
-                    pattern: /^[a-zA-Z\s]*$/,
-                    message: "Username can only contain letters and spaces",
-                  },
-                ]}
-              >
-                <Input
-                  placeholder="Enter your full name"
-                  className="!rounded-lg"
-                  size="large"
-                  disabled={!isEditing}
-                />
-              </Form.Item>
+            </Form.Item>
+          </Form>
+        </Spin>
+      </Card>
 
-              {/* Date of Birth */}
-              <Form.Item
-                label={<span className="font-semibold text-sm">Date of Birth</span>}
-                name="dateOfBirth"
-                rules={[
-                  {
-                    validator: (_, value) => {
-                      if (!value) return Promise.resolve();
-                      if (value.isAfter(dayjs())) {
-                        return Promise.reject(new Error("Date of birth cannot be in the future"));
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <DatePicker
-                  className="w-full !rounded-lg"
-                  size="large"
-                  placeholder="Select your date of birth"
-                  disabled={!isEditing}
-                  disabledDate={(current) =>
-                    current && current > dayjs().endOf("day")
-                  }
-                />
-              </Form.Item>
-
-              {/* Country */}
-              <Form.Item
-                label={<span className="font-semibold text-sm">Country</span>}
-                name="country"
-              >
-                <Select
-                  placeholder="Select your country"
-                  options={countryOptions}
-                  className="!rounded-lg"
-                  size="large"
-                  showSearch
-                  disabled={!isEditing}
-                  filterOption={(input, option) =>
-                    option.label.toLowerCase().includes(input.toLowerCase())
-                  }
-                />
-              </Form.Item>
-
-              {/* Gender */}
-              <Form.Item
-                label={<span className="font-semibold text-sm">Gender</span>}
-                name="gender"
-              >
-                <Radio.Group options={genderOptions} disabled={!isEditing} />
-              </Form.Item>
-
-              {/* Action Buttons — only visible in edit mode */}
-              {isEditing && (
-                <Form.Item>
-                  <Space>
-                    <Button
-                      type="primary"
-                      htmlType="submit"
-                      loading={loading}
-                      disabled={loading}
-                      icon={<SaveOutlined />}
-                      size="large"
-                      className="!rounded-lg"
-                    >
-                      Update Profile
-                    </Button>
-                    <Button
-                      onClick={handleCancel}
-                      size="large"
-                      className="!rounded-lg"
-                      disabled={loading}
-                    >
-                      Cancel
-                    </Button>
-                  </Space>
-                </Form.Item>
-              )}
-            </Form>
-          </Spin>
-        </Card>
-
-        <Alert
-          title="Note: Your email cannot be changed"
-          description="If you need to change your email, please contact support."
-          type="info"
-          className="!rounded-lg mt-6"
-          showIcon
-        />
-      </div>
+      <Alert
+        title="Your email cannot be changed"
+        description="If you need to change your email, please contact support."
+        type="info"
+        showIcon
+        className="!rounded-xl mt-6 !border-slate-200"
+      />
     </div>
   );
 }

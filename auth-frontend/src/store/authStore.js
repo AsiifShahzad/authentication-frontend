@@ -19,12 +19,10 @@ const store = createStore((set) => ({
       user: { ...state.user, ...userData },
     })),
 
-  logout: () =>
-    set({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-    }),
+  updateProfileImage: (profileImage) =>
+    set((state) => ({
+      user: { ...state.user, profileImage },
+    })),
 }));
 
 // Initialize from localStorage on load
@@ -74,6 +72,10 @@ export const useAuthStore = (selector) => {
 export const authActions = {
   setUser: (userData, token) => store.setState({ user: userData, token, isAuthenticated: true }),
   updateUser: (userData) => store.setState((state) => ({ user: { ...state.user, ...userData } })),
+  updateProfileImage: (profileImage) =>
+    store.setState((state) => ({
+      user: { ...state.user, profileImage },
+    })),
   logout: () => store.setState({ user: null, token: null, isAuthenticated: false }),
 };
 
