@@ -1,22 +1,45 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Layout, Drawer } from "antd";
-import { useMediaQuery } from "react-responsive";
-import { Outlet } from "react-router-dom";
-import Header from "./Header";
-import Sidebar from "./Sidebar";
+import { useNavigate, useLocation, Outlet } from "react-router-dom";
+import Header from "../../components/layout/dashboardLayout/Header";
+import Sidebar from "../../components/layout/dashboardLayout/Sidebar";
 
 const { Content } = Layout;
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
-  
-  // Use single responsive hook to avoid conflicts
-  const isMobile = useMediaQuery({ maxWidth: 1024 });
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Derive current page directly from URL path
+  const currentPage = location.pathname.split("/").pop() || "about";
+
+  // Custom media query hook without external dependencies
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 1024px)");
+
+    // Set initial value
+    setIsMobile(mediaQuery.matches);
+
+    // Listen for changes
+    const handleChange = (e) => {
+      setIsMobile(e.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
 
   const handleMenuClick = useCallback(() => {
     setSidebarDrawerOpen(true);
   }, []);
+
+  const handleNavigate = (page) => {
+    setSidebarDrawerOpen(false);
+    navigate(`/dashboard/${page}`);
+  };
 
   return (
     <Layout className="!min-h-screen !bg-gray-50">
@@ -26,6 +49,8 @@ export default function Dashboard() {
           collapsed={sidebarCollapsed}
           onCollapse={setSidebarCollapsed}
           isMobile={false}
+          currentPage={currentPage}
+          onNavigate={handleNavigate}
         />
       )}
 
@@ -43,6 +68,8 @@ export default function Dashboard() {
             collapsed={false}
             onCollapse={() => setSidebarDrawerOpen(false)}
             isMobile={true}
+            currentPage={currentPage}
+            onNavigate={handleNavigate}
           />
         </Drawer>
       )}

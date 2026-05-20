@@ -30,10 +30,20 @@ authApi.interceptors.response.use(
   (error) => {
     // Handle 401 - token expired or unauthorized
     if (error.response?.status === 401) {
-      // Clear auth store
-      localStorage.removeItem("auth-store");
-      // Redirect to login
-      window.location.href = "/";
+      // Only clear auth for specific endpoints where 401 truly means invalid session
+      // For other endpoints (like profile update), let the component handle it
+      const url = error.config?.url || "";
+      
+      // These endpoints indicate the session is truly invalid
+      const criticalEndpoints = ["/verify-email", "/login", "/signup"];
+      const shouldClearAuth = criticalEndpoints.some(endpoint => url.includes(endpoint));
+      
+      if (shouldClearAuth) {
+        localStorage.removeItem("auth-store");
+      }
+      
+      // Don't redirect - let the component handle showing auth modal or error message
+      // This is an SPA, not a traditional app
     }
     return Promise.reject(error);
   }
@@ -42,12 +52,14 @@ authApi.interceptors.response.use(
 // SIGNUP
 export const signupUser = async (userData) => {
   const response = await authApi.post("/signup", userData);
+  console.log("Signup API response:", response.data);
   return response.data;
 };
 
 // LOGIN
 export const loginUser = async (userData) => {
   const response = await authApi.post("/login", userData);
+  console.log("Login API response:", response.data);
   return response.data;
 };
 
@@ -83,7 +95,9 @@ export const resetPassword = async (data) => {
 
 // UPDATE USER PROFILE (no need to pass token anymore)
 export const updateUserProfile = async (profileData) => {
+  console.log("📋 Sending profile update data:", profileData);
   const response = await authApi.put("/profile", profileData);
+  console.log("✅ Profile update response:", response.data);
   return response.data;
 };
 

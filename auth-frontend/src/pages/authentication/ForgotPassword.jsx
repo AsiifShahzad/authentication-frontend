@@ -1,23 +1,42 @@
 import { useState } from "react";
-import { Modal, Form, Input, Button, Typography, Alert } from "antd";
+import { Form, Input, Button, Typography } from "antd";
 import { MailOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import { forgotPassword } from "../../services/authApi";
-import { useNotificationStore } from "../../store/notificationStore";
+import { useNotifications } from "../../store/notificationStore";
 
 const { Title, Text } = Typography;
 
 export default function ForgotPassword({ onClose, onNext }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const { showError, showSuccess } = useNotificationStore();
+  const navigate = useNavigate();
+  const { showError, showSuccess } = useNotifications();
+
+  const handleBack = () => {
+    if (onClose) {
+      onClose();
+    } else {
+      navigate("/auth/login");
+    }
+  };
+
+  const handleNext = (emailData) => {
+    if (onNext) {
+      onNext(emailData);
+    } else {
+      navigate("/auth/verify-reset-otp", { state: { email: emailData.email } });
+    }
+  };
 
   const handleSubmit = async ({ email }) => {
     try {
       setLoading(true);
-      const response = await forgotPassword(email);
-      console.log("OTP sent:", response);
+      // Normalize email: trim and lowercase
+      const normalizedEmail = email.trim().toLowerCase();
+      await forgotPassword(normalizedEmail);
       showSuccess("OTP sent to your email");
-      onNext({ email });
+      handleNext({ email: normalizedEmail });
     } catch (err) {
       showError(err.response?.data?.message || "Failed to send OTP");
     } finally {
@@ -26,15 +45,7 @@ export default function ForgotPassword({ onClose, onNext }) {
   };
 
   return (
-    <Modal
-      open
-      onCancel={onClose}
-      footer={null}
-      centered
-      width={460}
-      className="auth-modal-antd"
-      styles={{ body: { padding: "8px 0 0" } }}
-    >
+    <div className="w-full">
       {/* Header */}
       <div className="text-center mb-6">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 mb-4">
@@ -82,10 +93,10 @@ export default function ForgotPassword({ onClose, onNext }) {
 
       {/* Back link */}
       <div className="text-center mt-4">
-        <Button type="link" onClick={onClose} className="!text-text-muted !text-sm">
+        <Button type="link" onClick={handleBack} className="!text-text-muted !text-sm !p-0">
           ← Back to Sign In
         </Button>
       </div>
-    </Modal>
+    </div>
   );
 }

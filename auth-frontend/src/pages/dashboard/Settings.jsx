@@ -8,17 +8,15 @@ import {
   DatePicker,
   Select,
   Radio,
-  Row,
-  Col,
   Spin,
   Alert,
 } from "antd";
-import { SaveOutlined, ReloadOutlined, EditOutlined } from "@ant-design/icons";
+import { SaveOutlined, EditOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { useAuthStore } from "../../store/authStore";
-import { useNotificationStore } from "../../store/notificationStore";
+import { useAuthStore, authActions } from "../../store/authStore";
+import { useNotifications } from "../../store/notificationStore";
 import { updateUserProfile } from "../../services/authApi";
-import { getCountries } from "country-list";
+import { getCodeList } from "country-list";
 
 const genderOptions = [
   { label: "Male", value: "male" },
@@ -30,39 +28,44 @@ const genderOptions = [
 export default function Settings() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const { user, updateUser } = useAuthStore();
-  const { showSuccess, showError } = useNotificationStore();
+  const [isEditing, setIsEditing] = useState(false);
+  const user = useAuthStore((s) => s.user);
+  const { showSuccess, showError } = useNotifications();
 
-  // Memoize countries to prevent recalculation on every render
   const countryOptions = useMemo(() => {
-    const countries = getCountries();
+    const countries = Object.entries(getCodeList());
     return countries
-      .getNames()
-      .map((name) => ({
+      .map(([, name]) => ({
         label: name,
         value: name,
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
   }, []);
 
-  // Only depend on user changes, not form object
-  useEffect(() => {
-    if (user) {
-      form.setFieldsValue({
-        username: user?.username,
-        dateOfBirth: user?.dateOfBirth ? dayjs(user.dateOfBirth) : null,
-        country: user?.country || undefined,
-        gender: user?.gender || undefined,
-      });
-    }
-  }, [user?.username, user?.dateOfBirth, user?.country, user?.gender]);
+  const populateForm = (userData) => {
+    form.setFieldsValue({
+      username: userData?.username,
+      dateOfBirth: userData?.dateOfBirth ? dayjs(userData.dateOfBirth) : null,
+      country: userData?.country || undefined,
+      gender: userData?.gender || undefined,
+    });
+  };
+
+ useEffect(() => {
+  if (user && !isEditing) {
+    populateForm(user);
+  }
+}, [user?.username, user?.dateOfBirth, user?.country, user?.gender, isEditing]);
+
+  const handleEdit = () => {
+    populateForm(user);
+    setIsEditing(true);
+  };
 
   const handleSubmit = async (values) => {
     try {
       setLoading(true);
 
-      // Format date for backend
       const formattedData = {
         username: values.username,
         dateOfBirth: values.dateOfBirth
@@ -72,46 +75,98 @@ export default function Settings() {
         gender: values.gender,
       };
 
-      // Call API to update profile (token now auto-attached via interceptor)
       const response = await updateUserProfile(formattedData);
+      const updatedUser = response?.data?.data ?? response?.data;
+      console.log("🔍 updatedUser extracted:", updatedUser);
 
-      // Update local store with new data
-      updateUser({
-        username: response.user.username,
-        dateOfBirth: response.user.dateOfBirth,
-        country: response.user.country,
-        gender: response.user.gender,
-      });
 
-      showSuccess("Profile updated successfully!");
-      setIsEditMode(false); // Exit edit mode after successful update
+      if (updatedUser) {
+        authActions.updateUser({
+          username: updatedUser.username,
+          dateOfBirth: updatedUser.dateOfBirth,
+          country: updatedUser.country,
+          gender: updatedUser.gender,
+        });
+
+        form.setFieldsValue({
+          username: updatedUser.username,
+          dateOfBirth: updatedUser.dateOfBirth
+            ? dayjs(updatedUser.dateOfBirth)
+            : null,
+          country: updatedUser.country,
+          gender: updatedUser.gender,
+        });
+
+        form.setFields([
+          { name: "username", touched: false, errors: [] },
+          { name: "dateOfBirth", touched: false, errors: [] },
+          { name: "country", touched: false, errors: [] },
+          { name: "gender", touched: false, errors: [] },
+        ]);
+
+        setIsEditing(false);
+        showSuccess("Profile updated successfully!");
+      } else {
+        showError("Profile updated but failed to retrieve new data.");
+      }
     } catch (error) {
-      showError(
-        error.response?.data?.message || "Failed to update profile"
-      );
+      console.error("❌ Profile update error:", error.response?.status);
+      console.error("❌ Error message:", error.response?.data?.message);
+      console.error("❌ Full error data:", error.response?.data);
+
+      if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+        error.response.data.errors.forEach((err, idx) => {
+          console.error(`  Error ${idx + 1}:`, JSON.stringify(err));
+        });
+      }
+
+      if (error.response?.status === 401) {
+        showError("Your session has expired. Please login again.");
+      } else if (error.response?.status === 400) {
+        const fieldError = error.response?.data?.errors?.[0];
+        if (fieldError) {
+          showError(`${fieldError.field || "Validation"}: ${fieldError.message || error.response.data.message}`);
+        } else {
+          showError(error.response?.data?.message || "Invalid profile data. Please check your entries.");
+        }
+      } else {
+        showError(error.response?.data?.message || "Failed to update profile. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleReset = () => {
-    form.setFieldsValue({
-      username: user?.username,
-      dateOfBirth: user?.dateOfBirth ? dayjs(user.dateOfBirth) : null,
-      country: user?.country || undefined,
-      gender: user?.gender || undefined,
-    });
-    setIsEditMode(false); // Exit edit mode when reset
-  };
-
-  const handleEdit = () => {
-    setIsEditMode(true); // Enter edit mode
+  const handleCancel = () => {
+    populateForm(user);
+    form.setFields([
+      { name: "username", touched: false, errors: [] },
+      { name: "dateOfBirth", touched: false, errors: [] },
+      { name: "country", touched: false, errors: [] },
+      { name: "gender", touched: false, errors: [] },
+    ]);
+    setIsEditing(false);
   };
 
   return (
     <div className="p-6">
       <div className="max-w-2xl">
-        <Card title="Profile Settings" className="!shadow-sm !rounded-lg">
+        <Card
+          title="Profile Settings"
+          className="!shadow-sm !rounded-lg"
+          extra={
+            !isEditing && (
+              <Button
+                type="primary"
+                icon={<EditOutlined />}
+                onClick={handleEdit}
+                className="!rounded-lg"
+              >
+                Edit Profile
+              </Button>
+            )
+          }
+        >
           <Spin spinning={loading}>
             <Form
               form={form}
@@ -121,20 +176,12 @@ export default function Settings() {
             >
               {/* Username */}
               <Form.Item
-                label={
-                  <span className="font-semibold text-sm">Username</span>
-                }
+                label={<span className="font-semibold text-sm">Username</span>}
                 name="username"
                 rules={[
                   { required: true, message: "Username is required" },
-                  {
-                    min: 3,
-                    message: "Username must be at least 3 characters",
-                  },
-                  {
-                    max: 50,
-                    message: "Username must not exceed 50 characters",
-                  },
+                  { min: 3, message: "Username must be at least 3 characters" },
+                  { max: 50, message: "Username must not exceed 50 characters" },
                   {
                     pattern: /^[a-zA-Z\s]*$/,
                     message: "Username can only contain letters and spaces",
@@ -145,26 +192,20 @@ export default function Settings() {
                   placeholder="Enter your full name"
                   className="!rounded-lg"
                   size="large"
-                  disabled={!isEditMode}
+                  disabled={!isEditing}
                 />
               </Form.Item>
 
               {/* Date of Birth */}
               <Form.Item
-                label={
-                  <span className="font-semibold text-sm">
-                    Date of Birth
-                  </span>
-                }
+                label={<span className="font-semibold text-sm">Date of Birth</span>}
                 name="dateOfBirth"
                 rules={[
                   {
                     validator: (_, value) => {
                       if (!value) return Promise.resolve();
                       if (value.isAfter(dayjs())) {
-                        return Promise.reject(
-                          new Error("Date of birth cannot be in the future")
-                        );
+                        return Promise.reject(new Error("Date of birth cannot be in the future"));
                       }
                       return Promise.resolve();
                     },
@@ -175,7 +216,7 @@ export default function Settings() {
                   className="w-full !rounded-lg"
                   size="large"
                   placeholder="Select your date of birth"
-                  disabled={!isEditMode}
+                  disabled={!isEditing}
                   disabledDate={(current) =>
                     current && current > dayjs().endOf("day")
                   }
@@ -184,9 +225,7 @@ export default function Settings() {
 
               {/* Country */}
               <Form.Item
-                label={
-                  <span className="font-semibold text-sm">Country</span>
-                }
+                label={<span className="font-semibold text-sm">Country</span>}
                 name="country"
               >
                 <Select
@@ -195,69 +234,53 @@ export default function Settings() {
                   className="!rounded-lg"
                   size="large"
                   showSearch
-                  disabled={!isEditMode}
+                  disabled={!isEditing}
                   filterOption={(input, option) =>
-                    option.label
-                      .toLowerCase()
-                      .includes(input.toLowerCase())
+                    option.label.toLowerCase().includes(input.toLowerCase())
                   }
                 />
               </Form.Item>
 
               {/* Gender */}
               <Form.Item
-                label={
-                  <span className="font-semibold text-sm">Gender</span>
-                }
+                label={<span className="font-semibold text-sm">Gender</span>}
                 name="gender"
               >
-                <Radio.Group options={genderOptions} disabled={!isEditMode} />
+                <Radio.Group options={genderOptions} disabled={!isEditing} />
               </Form.Item>
 
-              {/* Action Buttons */}
-              <Form.Item>
-                <Space>
-                  {!isEditMode ? (
+              {/* Action Buttons — only visible in edit mode */}
+              {isEditing && (
+                <Form.Item>
+                  <Space>
                     <Button
                       type="primary"
-                      icon={<EditOutlined />}
-                      onClick={handleEdit}
+                      htmlType="submit"
+                      loading={loading}
+                      disabled={loading}
+                      icon={<SaveOutlined />}
                       size="large"
                       className="!rounded-lg"
                     >
-                      Edit Profile
+                      Update Profile
                     </Button>
-                  ) : (
-                    <>
-                      <Button
-                        type="primary"
-                        htmlType="submit"
-                        loading={loading}
-                        icon={<SaveOutlined />}
-                        size="large"
-                        className="!rounded-lg"
-                      >
-                        Update
-                      </Button>
-                      <Button
-                        onClick={handleReset}
-                        icon={<ReloadOutlined />}
-                        size="large"
-                        className="!rounded-lg"
-                      >
-                        Cancel
-                      </Button>
-                    </>
-                  )}
-                </Space>
-              </Form.Item>
+                    <Button
+                      onClick={handleCancel}
+                      size="large"
+                      className="!rounded-lg"
+                      disabled={loading}
+                    >
+                      Cancel
+                    </Button>
+                  </Space>
+                </Form.Item>
+              )}
             </Form>
           </Spin>
         </Card>
 
-        {/* Information Box */}
         <Alert
-          message="Note: Your email cannot be changed"
+          title="Note: Your email cannot be changed"
           description="If you need to change your email, please contact support."
           type="info"
           className="!rounded-lg mt-6"

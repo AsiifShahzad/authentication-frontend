@@ -1,11 +1,11 @@
 import { useRef, useEffect, useState } from "react";
 import { Modal, Input, Button, Typography, Alert, Tag } from "antd";
 import { SafetyCertificateOutlined, ClockCircleOutlined, WarningOutlined } from "@ant-design/icons";
-import { useNotificationStore } from "../../store/notificationStore";
+import { useNotifications } from "../../store/notificationStore";
 
 const { Title, Text } = Typography;
 
-export default function OtpPanel({ title, subtitle, email, onClose, onVerify, onResend }) {
+export default function OtpPanel({ title, subtitle, email, onClose, onVerify, onResend, isModal = false }) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
@@ -14,7 +14,7 @@ export default function OtpPanel({ title, subtitle, email, onClose, onVerify, on
   // 15 minute OTP expiry timer
   const [expiryTimer, setExpiryTimer] = useState(900);
   const inputsRef = useRef([]);
-  const { showSuccess, showError } = useNotificationStore();
+  const { showSuccess, showError } = useNotifications();
 
   /* ---------- timers ---------- */
   useEffect(() => {
@@ -93,15 +93,8 @@ export default function OtpPanel({ title, subtitle, email, onClose, onVerify, on
     }
   };
 
-  return (
-    <Modal
-      open
-      onCancel={onClose}
-      footer={null}
-      centered
-      width={420}
-      styles={{ body: { padding: "8px 0 0" } }}
-    >
+  const content = (
+    <div className={!isModal ? "w-full max-w-sm mx-auto" : ""}>
       {/* Header */}
       <div className="text-center mb-5">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 mb-4">
@@ -151,9 +144,6 @@ export default function OtpPanel({ title, subtitle, email, onClose, onVerify, on
       )}
       {error && (
         <Alert type="error" message={error} showIcon className="mb-4 !rounded-lg" />
-      )}
-      {successMsg && (
-        <Alert type="success" message={successMsg} showIcon className="mb-4 !rounded-lg" />
       )}
 
       {/* OTP inputs */}
@@ -207,6 +197,23 @@ export default function OtpPanel({ title, subtitle, email, onClose, onVerify, on
             : "Resend OTP"}
         </Button>
       </div>
-    </Modal>
+    </div>
   );
+
+  if (isModal) {
+    return (
+      <Modal
+        open
+        onCancel={onClose}
+        footer={null}
+        centered
+        width={420}
+        styles={{ body: { padding: "8px 0 0" } }}
+      >
+        {content}
+      </Modal>
+    );
+  }
+
+  return content;
 }

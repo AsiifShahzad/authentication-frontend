@@ -1,23 +1,43 @@
-import { useState } from "react";
-import { Modal, Form, Input, Button, Typography, Alert } from "antd";
+import { useState, useEffect } from "react";
+import { Form, Input, Button, Typography } from "antd";
 import { LockOutlined } from "@ant-design/icons";
+import { useLocation, useNavigate } from "react-router-dom";
 import { resetPassword } from "../../services/authApi";
-import { useNotificationStore } from "../../store/notificationStore";
+import { useNotifications } from "../../store/notificationStore";
 
 const { Title, Text } = Typography;
 
 export default function ResetPassword({ email, otp, onClose, onSuccess }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const { showError, showSuccess } = useNotificationStore();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { showError, showSuccess } = useNotifications();
+
+  const routeEmail = location.state?.email;
+  const routeOtp = location.state?.otp;
+
+  const activeEmail = email || routeEmail;
+  const activeOtp = otp || routeOtp;
+
+  useEffect(() => {
+    if (!activeEmail || !activeOtp) {
+      navigate("/auth/forgot-password", { replace: true });
+    }
+  }, [activeEmail, activeOtp, navigate]);
+
+  if (!activeEmail || !activeOtp) return null;
 
   const handleSubmit = async ({ newPassword }) => {
     try {
       setLoading(true);
-      const response = await resetPassword({ email, otp, newPassword });
-      console.log("Password reset:", response);
-      showSuccess("Password reset successfully");
-      if (onSuccess) onSuccess();
+      await resetPassword({ email: activeEmail, otp: activeOtp, newPassword });
+      showSuccess("Password reset successfully!");
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        navigate("/auth/login");
+      }
     } catch (err) {
       showError(err.response?.data?.message || "Failed to reset password");
     } finally {
@@ -26,14 +46,7 @@ export default function ResetPassword({ email, otp, onClose, onSuccess }) {
   };
 
   return (
-    <Modal
-      open
-      onCancel={onClose}
-      footer={null}
-      centered
-      width={460}
-      styles={{ body: { padding: "8px 0 0" } }}
-    >
+    <div className="w-full">
       {/* Header */}
       <div className="text-center mb-6">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 mb-4">
@@ -102,6 +115,6 @@ export default function ResetPassword({ email, otp, onClose, onSuccess }) {
           </Button>
         </Form.Item>
       </Form>
-    </Modal>
+    </div>
   );
 }

@@ -18,7 +18,7 @@ export default function AppInitializer({ children }) {
     return (
       <Row align="middle" justify="center" className="min-h-screen">
         <Col>
-          <Spin size="large" tip="Loading..." />
+          <Spin size="large" description="Loading..." />
         </Col>
       </Row>
     );

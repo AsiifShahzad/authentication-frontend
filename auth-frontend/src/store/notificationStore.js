@@ -1,58 +1,49 @@
-import { create } from "zustand";
+import { useSyncExternalStore } from "react";
+import { createStore } from "zustand/vanilla";
 
-// Notification store for user messages and alerts
-export const useNotificationStore = create((set) => ({
-  // Current message: { type, text }
+// Vanilla zustand store - no React dependency
+const store = createStore((set) => ({
   message: {
     type: null,
     text: "",
   },
-  // Global loading state
   isLoading: false,
 
-  // Show custom message
   showMessage: (type, text) =>
     set({
       message: { type, text },
     }),
 
-  // Show success message
   showSuccess: (text) =>
     set({
       message: { type: "success", text },
     }),
 
-  // Show error message
   showError: (text) =>
     set({
       message: { type: "error", text },
     }),
 
-  // Show warning message
   showWarning: (text) =>
     set({
       message: { type: "warning", text },
     }),
 
-  // Show info message
   showInfo: (text) =>
     set({
       message: { type: "info", text },
     }),
 
-  // Clear current message
   clearMessage: () =>
     set({
       message: { type: null, text: "" },
     }),
 
-  // Set global loading state
   setIsLoading: (isLoading) =>
     set({
       isLoading,
     }),
 
-  // Show message and auto-clear after delay
   showMessageWithTimeout: (type, text, delay = 5000) => {
     set({
       message: { type, text },
@@ -68,10 +59,53 @@ export const useNotificationStore = create((set) => ({
     }, delay);
   },
 
-  // Reset all notification state
   reset: () =>
     set({
       message: { type: null, text: "" },
       isLoading: false,
     }),
 }));
+
+// Custom hook using useSyncExternalStore
+export const useNotificationStore = (selector) => {
+  return useSyncExternalStore(
+    store.subscribe,
+    () => selector(store.getState()),
+    () => selector(store.getState())
+  );
+};
+
+// Export action functions directly (not as part of state)
+export const notificationActions = {
+  showMessage: (type, text) => store.setState({ message: { type, text } }),
+  showSuccess: (text) => store.setState({ message: { type: "success", text } }),
+  showError: (text) => store.setState({ message: { type: "error", text } }),
+  showWarning: (text) => store.setState({ message: { type: "warning", text } }),
+  showInfo: (text) => store.setState({ message: { type: "info", text } }),
+  clearMessage: () => store.setState({ message: { type: null, text: "" } }),
+  setIsLoading: (isLoading) => store.setState({ isLoading }),
+  showMessageWithTimeout: (type, text, delay = 5000) => {
+    store.setState({ message: { type, text } });
+    setTimeout(() => {
+      store.setState((state) => {
+        if (state.message.text === text) {
+          return { message: { type: null, text: "" } };
+        }
+        return state;
+      });
+    }, delay);
+  },
+  reset: () => store.setState({ message: { type: null, text: "" }, isLoading: false }),
+};
+
+// Helper selector for backwards compatibility
+export const useNotifications = () => {
+  const message = useNotificationStore((s) => s.message);
+  const isLoading = useNotificationStore((s) => s.isLoading);
+  
+  return {
+    message,
+    isLoading,
+    ...notificationActions,
+  };
+};

@@ -5,7 +5,7 @@ import { useAuthStore } from "../../store/authStore";
 const { Title, Paragraph, Text } = Typography;
 
 export default function About() {
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
 
   const formatDate = (dateString) => {
     if (!dateString) return "Not provided";
@@ -22,7 +22,7 @@ export default function About() {
       <div className="max-w-2xl">
         {/* Welcome Card */}
         <Card className="!shadow-sm !rounded-lg mb-6">
-          <Space direction="vertical" size="large" className="w-full">
+          <Space orientation="vertical" size="large" className="w-full">
             <div>
               <Title level={2} className="!mb-2">
                 Welcome, {user?.username}!
@@ -37,7 +37,7 @@ export default function About() {
             {/* Profile Information Grid */}
             <Row gutter={[16, 16]}>
               <Col xs={24} sm={12}>
-                <Space direction="vertical" className="w-full">
+                <Space orientation="vertical" className="w-full">
                   <Text strong className="!text-text-muted">
                     <UserOutlined className="mr-2" />
                     Username
@@ -47,7 +47,7 @@ export default function About() {
               </Col>
 
               <Col xs={24} sm={12}>
-                <Space direction="vertical" className="w-full">
+                <Space orientation="vertical" className="w-full">
                   <Text strong className="!text-text-muted">
                     <MailOutlined className="mr-2" />
                     Email
@@ -57,7 +57,7 @@ export default function About() {
               </Col>
 
               <Col xs={24} sm={12}>
-                <Space direction="vertical" className="w-full">
+                <Space orientation="vertical" className="w-full">
                   <Text strong className="!text-text-muted">
                     <CalendarOutlined className="mr-2" />
                     Date of Birth
@@ -69,7 +69,7 @@ export default function About() {
               </Col>
 
               <Col xs={24} sm={12}>
-                <Space direction="vertical" className="w-full">
+                <Space orientation="vertical" className="w-full">
                   <Text strong className="!text-text-muted">
                     <EnvironmentOutlined className="mr-2" />
                     Country
@@ -79,7 +79,7 @@ export default function About() {
               </Col>
 
               <Col xs={24} sm={12}>
-                <Space direction="vertical" className="w-full">
+                <Space orientation="vertical" className="w-full">
                   <Text strong className="!text-text-muted">
                     Gender
                   </Text>
