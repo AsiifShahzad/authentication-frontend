@@ -1,5 +1,5 @@
 import { Layout, Button, Dropdown, Space } from "antd";
-import { LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
+import { LogoutOutlined, MenuOutlined, UserOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore, authActions } from "../../../store/authStore";
 import { notificationActions } from "../../../store/notificationStore";
@@ -14,7 +14,7 @@ export default function Header({ onMenuClick }) {
   const handleLogout = () => {
     // Show logout success message first
     notificationActions.showSuccess("Logged out successfully!");
-    
+
     // Then clear auth state and navigate home
     setTimeout(() => {
       authActions.logout();
@@ -59,11 +59,20 @@ export default function Header({ onMenuClick }) {
         className="!hidden md:!flex lg:!hidden"
       />
 
+      {/* Center: Logo + App Name */}
+      <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate('/')}
+        >
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
+          <SafetyCertificateOutlined className="text-white text-lg" />
+        </div>
+        <span className="font-extrabold text-xl tracking-tight text-slate-950">MyApp</span>
+      </div>
+
       {/* Right: User Profile & Logout */}
       <Space size={16} style={{ marginLeft: "auto" }}>
-        {/* Profile Dropdown - Accessible Button */}
-        <Dropdown 
-          menu={{ items: menuItems }} 
+        {/* Profile Dropdown */}
+        <Dropdown
+          menu={{ items: menuItems }}
           trigger={["click"]}
           placement="bottomRight"
         >

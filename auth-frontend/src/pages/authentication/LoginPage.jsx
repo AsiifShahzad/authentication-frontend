@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Form, Input, Button, Divider } from "antd";
+import { Form, Input, Button, Divider, Alert } from "antd";
 import { MailOutlined, LockOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 
@@ -15,7 +15,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { showSuccess, showError, clearMessage } = useNotifications();
+  const { message, showSuccess, showError, clearMessage } = useNotifications();
 
   useEffect(() => {
     return () => {
@@ -92,6 +92,16 @@ export default function LoginPage() {
         <Button type="primary" htmlType="submit" block loading={loading} className="!rounded-lg !font-semibold !h-11 mt-2">
           Sign In
         </Button>
+        {message?.type === "error" && (
+          <Alert
+            description={message.text}
+            type="error"
+            showIcon
+            closable
+            onClose={clearMessage}
+            className="mb-4"
+          />
+        )}
       </Form>
 
       <Divider className="!my-6">New to our app?</Divider>
