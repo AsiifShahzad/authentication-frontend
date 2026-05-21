@@ -8,10 +8,11 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore, authActions } from "../../../store/authStore";
 import { notificationActions } from "../../../store/notificationStore";
 import UserProfileCard from "../../profile/UserProfileCard";
+import { getDashboardSectionPath } from "../../../utils/routeHelpers";
 
 const { Header: AntHeader } = Layout;
 
-export default function Header({ onMenuClick }) {
+export default function Header({ onMenuClick, role }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
 
@@ -41,7 +42,7 @@ export default function Header({ onMenuClick }) {
       key: "settings",
       label: "Account Settings",
       icon: <SettingOutlined />,
-      onClick: () => navigate("/dashboard/settings"),
+      onClick: () => navigate(getDashboardSectionPath(role, "settings")),
     },
     {
       type: "divider",

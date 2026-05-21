@@ -4,6 +4,11 @@ import { LockOutlined } from "@ant-design/icons";
 import { useLocation, useNavigate } from "react-router-dom";
 import { resetPassword } from "../../services/authApi";
 import { useNotifications } from "../../store/notificationStore";
+import {
+  getAuthFlowRole,
+  setAuthFlowContext,
+} from "../../utils/authFlowState";
+import { normalizeRole } from "../../utils/routeHelpers";
 
 const { Title, Text } = Typography;
 
@@ -16,6 +21,7 @@ export default function ResetPassword({ email, otp, onClose, onSuccess }) {
 
   const routeEmail = location.state?.email;
   const routeOtp = location.state?.otp;
+  const routeRole = normalizeRole(location.state?.role || getAuthFlowRole());
 
   const activeEmail = email || routeEmail;
   const activeOtp = otp || routeOtp;
@@ -26,17 +32,28 @@ export default function ResetPassword({ email, otp, onClose, onSuccess }) {
     }
   }, [activeEmail, activeOtp, navigate]);
 
+  useEffect(() => {
+    if (activeEmail && activeOtp) {
+      setAuthFlowContext({ email: activeEmail, otp: activeOtp, role: routeRole });
+    }
+  }, [activeEmail, activeOtp, routeRole]);
+
   if (!activeEmail || !activeOtp) return null;
 
   const handleSubmit = async ({ newPassword }) => {
     try {
       setLoading(true);
-      await resetPassword({ email: activeEmail, otp: activeOtp, newPassword });
+      await resetPassword({
+        email: activeEmail,
+        role: routeRole,
+        otp: activeOtp,
+        newPassword,
+      });
       showSuccess("Password reset successfully!");
       if (onSuccess) {
         onSuccess();
       } else {
-        navigate("/auth/login");
+        navigate("/auth/login", { state: { role: routeRole } });
       }
     } catch (err) {
       showError(err.response?.data?.message || "Failed to reset password");

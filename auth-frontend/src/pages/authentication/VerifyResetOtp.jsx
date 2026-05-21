@@ -3,6 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import OtpPanel from "./OtpPanel";
 import { verifyResetOtp, resendOtp } from "../../services/authApi";
 import { useNotifications } from "../../store/notificationStore";
+import {
+  getAuthFlowRole,
+  setAuthFlowContext,
+} from "../../utils/authFlowState";
+import { normalizeRole } from "../../utils/routeHelpers";
 
 export default function VerifyResetOtp({ email, onClose, onNext }) {
   const location = useLocation();
@@ -10,6 +15,7 @@ export default function VerifyResetOtp({ email, onClose, onNext }) {
   const { showError } = useNotifications();
   
   const routeEmail = location.state?.email;
+  const routeRole = normalizeRole(location.state?.role || getAuthFlowRole());
   const activeEmail = email || routeEmail;
   const normalizedEmail = activeEmail?.trim().toLowerCase();
 
@@ -19,15 +25,23 @@ export default function VerifyResetOtp({ email, onClose, onNext }) {
     }
   }, [normalizedEmail, navigate]);
 
+  useEffect(() => {
+    if (normalizedEmail) {
+      setAuthFlowContext({ email: normalizedEmail, role: routeRole });
+    }
+  }, [normalizedEmail, routeRole]);
+
   if (!normalizedEmail) return null;
 
   const handleVerify = async (otp) => {
     try {
-      await verifyResetOtp({ email: normalizedEmail, otp });
+      await verifyResetOtp({ email: normalizedEmail, role: routeRole, otp });
       if (onNext) {
-        onNext({ email: normalizedEmail, otp });
+        onNext({ email: normalizedEmail, role: routeRole, otp });
       } else {
-        navigate("/auth/reset-password", { state: { email: normalizedEmail, otp } });
+        navigate("/auth/reset-password", {
+          state: { email: normalizedEmail, role: routeRole, otp },
+        });
       }
     } catch (err) {
       showError(err.response?.data?.message || "OTP verification failed");
@@ -37,7 +51,7 @@ export default function VerifyResetOtp({ email, onClose, onNext }) {
 
   const handleResend = async () => {
     try {
-      await resendOtp(normalizedEmail);
+      await resendOtp({ email: normalizedEmail, role: routeRole });
     } catch (err) {
       showError(err.response?.data?.message || "Failed to resend OTP");
       throw err;
@@ -48,7 +62,7 @@ export default function VerifyResetOtp({ email, onClose, onNext }) {
     if (onClose) {
       onClose();
     } else {
-      navigate("/auth/forgot-password");
+      navigate("/auth/forgot-password", { state: { role: routeRole } });
     }
   };
 

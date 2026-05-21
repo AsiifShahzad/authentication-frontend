@@ -1,23 +1,32 @@
 import { useState } from "react";
 import { Form, Input, Button, Typography } from "antd";
 import { MailOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { forgotPassword } from "../../services/authApi";
 import { useNotifications } from "../../store/notificationStore";
+import { applyBackendFormErrors } from "../../utils/backendFormErrors";
+import {
+  getAuthFlowRole,
+  setAuthFlowContext,
+} from "../../utils/authFlowState";
+import { normalizeRole } from "../../utils/routeHelpers";
 
 const { Title, Text } = Typography;
 
 export default function ForgotPassword({ onClose, onNext }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const location = useLocation();
   const navigate = useNavigate();
   const { showError, showSuccess } = useNotifications();
+
+  const selectedRole = normalizeRole(location.state?.role || getAuthFlowRole());
 
   const handleBack = () => {
     if (onClose) {
       onClose();
     } else {
-      navigate("/auth/login");
+      navigate("/auth/login", { state: { role: selectedRole } });
     }
   };
 
@@ -25,7 +34,9 @@ export default function ForgotPassword({ onClose, onNext }) {
     if (onNext) {
       onNext(emailData);
     } else {
-      navigate("/auth/verify-reset-otp", { state: { email: emailData.email } });
+      navigate("/auth/verify-reset-otp", {
+        state: { email: emailData.email, role: emailData.role },
+      });
     }
   };
 
@@ -34,10 +45,13 @@ export default function ForgotPassword({ onClose, onNext }) {
       setLoading(true);
       // Normalize email: trim and lowercase
       const normalizedEmail = email.trim().toLowerCase();
-      await forgotPassword(normalizedEmail);
+      const role = selectedRole;
+      setAuthFlowContext({ role, email: normalizedEmail });
+      await forgotPassword({ email: normalizedEmail, role });
       showSuccess("OTP sent to your email");
-      handleNext({ email: normalizedEmail });
+      handleNext({ email: normalizedEmail, role });
     } catch (err) {
+      applyBackendFormErrors(form, err.response?.data?.fieldErrors);
       showError(err.response?.data?.message || "Failed to send OTP");
     } finally {
       setLoading(false);

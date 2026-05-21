@@ -12,6 +12,7 @@ export default function Sidebar({
   onCollapse,
   isMobile,
   currentPage,
+  role,
   onNavigate,
 }) {
   const menuItems = [
@@ -69,7 +70,9 @@ export default function Sidebar({
             <h2 className="text-base font-bold text-slate-900 m-0 leading-tight">
               MyApp
             </h2>
-            <p className="text-xs text-slate-400 m-0 mt-0.5">Dashboard</p>
+            <p className="text-xs text-slate-400 m-0 mt-0.5">
+              {role === "doctor" ? "Doctor Dashboard" : "Patient Dashboard"}
+            </p>
           </div>
         )}
       </div>

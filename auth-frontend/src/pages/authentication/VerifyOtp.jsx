@@ -4,6 +4,8 @@ import OtpPanel from "./OtpPanel";
 import { verifyEmailOtp, resendOtp } from "../../services/authApi";
 import { useNotifications } from "../../store/notificationStore";
 import { authActions } from "../../store/authStore";
+import { getDashboardBasePath, normalizeRole } from "../../utils/routeHelpers";
+import { getAuthFlowRole, setAuthFlowContext } from "../../utils/authFlowState";
 
 export default function VerifyOtp({ email, onVerified, onBack, onResendOtp, isResending }) {
   const location = useLocation();
@@ -12,6 +14,7 @@ export default function VerifyOtp({ email, onVerified, onBack, onResendOtp, isRe
   
   const routeEmail = location.state?.email;
   const fromSignup = location.state?.fromSignup;
+  const routeRole = normalizeRole(location.state?.role || getAuthFlowRole());
 
   const activeEmail = email || routeEmail;
   const normalizedEmail = activeEmail?.trim().toLowerCase();
@@ -22,11 +25,21 @@ export default function VerifyOtp({ email, onVerified, onBack, onResendOtp, isRe
     }
   }, [normalizedEmail, navigate]);
 
+  useEffect(() => {
+    if (normalizedEmail) {
+      setAuthFlowContext({ email: normalizedEmail, role: routeRole });
+    }
+  }, [normalizedEmail, routeRole]);
+
   if (!normalizedEmail) return null;
 
   const handleVerify = async (otp) => {
     try {
-      const response = await verifyEmailOtp({ email: normalizedEmail, otp });
+      const response = await verifyEmailOtp({
+        email: normalizedEmail,
+        role: routeRole,
+        otp,
+      });
       const data = response?.data ?? response;
 
       if (onVerified) {
@@ -36,15 +49,15 @@ export default function VerifyOtp({ email, onVerified, onBack, onResendOtp, isRe
 
       if (fromSignup) {
         showSuccess("Email verified successfully! Please sign in.");
-        navigate("/auth/login");
+        navigate("/auth/login", { state: { email: normalizedEmail, role: routeRole } });
       } else {
         if (data?.user && data?.token) {
           authActions.setUser(data.user, data.token);
           showSuccess("Email verified and logged in successfully!");
-          navigate("/dashboard");
+          navigate(getDashboardBasePath(data.user.role || routeRole));
         } else {
           showSuccess("Email verified! Please sign in.");
-          navigate("/auth/login");
+          navigate("/auth/login", { state: { email: normalizedEmail, role: routeRole } });
         }
       }
     } catch (err) {
@@ -58,7 +71,7 @@ export default function VerifyOtp({ email, onVerified, onBack, onResendOtp, isRe
       if (onResendOtp) {
         await onResendOtp();
       } else {
-        await resendOtp(normalizedEmail);
+        await resendOtp({ email: normalizedEmail, role: routeRole });
       }
     } catch (err) {
       showError(err.response?.data?.message || "Failed to resend OTP");

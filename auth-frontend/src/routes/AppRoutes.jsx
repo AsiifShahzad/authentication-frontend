@@ -10,18 +10,19 @@ import AuthRoutes from "./AuthRoutes";
 import { ProtectedRoute } from "./ProtectedRoutes";
 
 import { useAuthStore } from "../store/authStore";
+import { getDashboardBasePath } from "../utils/routeHelpers";
 
 function AppRoutes() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
 
   return (
     <Routes>
-
       <Route
         path="/"
         element={
           isAuthenticated
-            ? <Navigate to="/dashboard" replace />
+            ? <Navigate to={getDashboardBasePath(user?.role)} replace />
             : <HomePage />
         }
       />
@@ -30,6 +31,15 @@ function AppRoutes() {
 
       <Route
         path="/dashboard"
+        element={
+          isAuthenticated
+            ? <Navigate to={getDashboardBasePath(user?.role)} replace />
+            : <Navigate to="/auth/login" replace />
+        }
+      />
+
+      <Route
+        path="/dashboard/:role"
         element={
           <ProtectedRoute>
             <Dashboard />

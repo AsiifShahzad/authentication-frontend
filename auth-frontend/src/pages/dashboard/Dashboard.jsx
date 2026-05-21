@@ -1,20 +1,25 @@
 import { useState, useCallback, useEffect } from "react";
 import { Layout, Drawer } from "antd";
-import { useNavigate, useLocation, Outlet } from "react-router-dom";
+import { useNavigate, useLocation, Outlet, useParams } from "react-router-dom";
 import Header from "../../components/layout/dashboardLayout/Header";
 import Sidebar from "../../components/layout/dashboardLayout/Sidebar";
+import { useAuthStore } from "../../store/authStore";
+import { getDashboardSectionPath, normalizeRole } from "../../utils/routeHelpers";
 
 const { Content } = Layout;
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const params = useParams();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const role = normalizeRole(useAuthStore((s) => s.user?.role || params.role));
 
   // Derive current page directly from URL path
-  const currentPage = location.pathname.split("/").pop() || "about";
+  const pathParts = location.pathname.split("/").filter(Boolean);
+  const currentPage = pathParts[2] || "about";
 
   // Custom media query hook without external dependencies
   useEffect(() => {
@@ -38,7 +43,7 @@ export default function Dashboard() {
 
   const handleNavigate = (page) => {
     setSidebarDrawerOpen(false);
-    navigate(`/dashboard/${page}`);
+    navigate(getDashboardSectionPath(role, page));
   };
 
   return (
@@ -50,6 +55,7 @@ export default function Dashboard() {
           onCollapse={setSidebarCollapsed}
           isMobile={false}
           currentPage={currentPage}
+          role={role}
           onNavigate={handleNavigate}
         />
       )}
@@ -69,6 +75,7 @@ export default function Dashboard() {
             onCollapse={() => setSidebarDrawerOpen(false)}
             isMobile={true}
             currentPage={currentPage}
+            role={role}
             onNavigate={handleNavigate}
           />
         </Drawer>
@@ -77,7 +84,7 @@ export default function Dashboard() {
       {/* Main Content Layout */}
       <Layout className="!flex-1 !flex !flex-col !min-h-0 !min-w-0 !overflow-hidden !bg-slate-50">
         {/* Header */}
-        <Header onMenuClick={handleMenuClick} />
+        <Header onMenuClick={handleMenuClick} role={role} />
 
         {/* Page Content */}
         <Content className="!flex-1 !min-h-0 !overflow-y-auto !bg-slate-50">

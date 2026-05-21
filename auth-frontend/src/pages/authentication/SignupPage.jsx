@@ -1,20 +1,43 @@
 import { useState, useEffect, useRef } from "react";
 import { Form, Input, Button, Alert, Divider } from "antd";
 import { UserOutlined, MailOutlined, LockOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { signupUser } from "../../services/authApi";
 import { useAuthStore } from "../../store/authStore";
 import { useNotifications } from "../../store/notificationStore";
+import RoleSelector from "../../components/auth/RoleSelector";
+import { normalizeRole } from "../../utils/routeHelpers";
+import {
+  getAuthFlowRole,
+  resetAuthFlowContext,
+  setAuthFlowContext,
+} from "../../utils/authFlowState";
+import { applyBackendFormErrors } from "../../utils/backendFormErrors";
 
 export default function SignupPage() {
   const [form] = Form.useForm();
   const navigate = useNavigate();
+  const location = useLocation();
   const isMountedRef = useRef(true);
 
   const [loading, setLoading] = useState(false);
+  const [roleError, setRoleError] = useState("");
+  const [selectedRole, setSelectedRole] = useState(
+    normalizeRole(location.state?.role || getAuthFlowRole())
+  );
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const { message, showSuccess, showError, clearMessage } = useNotifications();
+
+  useEffect(() => {
+    const routeRole = normalizeRole(location.state?.role);
+    if (location.state?.role) {
+      setSelectedRole(routeRole);
+      form.setFieldValue("role", routeRole);
+      setAuthFlowContext({ role: routeRole });
+    }
+  }, [form, location.state?.role]);
 
   useEffect(() => {
     return () => {
@@ -28,9 +51,9 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard");
+      navigate(`/dashboard/${normalizeRole(user?.role)}`);
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, user?.role]);
 
   const handleUsernameChange = (e) => {
     const value = e.target.value;
@@ -40,30 +63,65 @@ export default function SignupPage() {
   };
 
   const handleSubmit = async (values) => {
+    const requestedRole = values.role || selectedRole;
+
     try {
       setLoading(true);
       const normalizedValues = {
         ...values,
         email: values.email?.trim().toLowerCase(),
+        role: requestedRole,
       };
+
+      setAuthFlowContext({ role: requestedRole, email: normalizedValues.email });
 
       await signupUser(normalizedValues);
       if (isMountedRef.current) {
         showSuccess("OTP sent to your email");
-        navigate("/auth/verify-otp", { state: { email: normalizedValues.email, fromSignup: true } });
+        navigate("/auth/verify-otp", {
+          state: {
+            email: normalizedValues.email,
+            fromSignup: true,
+            role: normalizedValues.role,
+          },
+        });
       }
     } catch (error) {
       if (isMountedRef.current) {
+        const responseData = error.response?.data ?? {};
+        const fieldErrors = responseData.fieldErrors;
+        applyBackendFormErrors(form, fieldErrors);
+
+        const backendCode = responseData.code;
+        const existingRole = normalizeRole(
+          responseData?.existingUser?.role ??
+            responseData?.user?.role ??
+            responseData?.role ??
+            responseData?.data?.role
+        );
+
         const duplicateEmailMessage =
-          error.response?.status === 409
-            ? "This email is already registered. Please sign in or use a different email."
+          backendCode === "DUPLICATE_EMAIL_ROLE" ||
+          (error.response?.status === 409 &&
+            existingRole &&
+            existingRole === normalizeRole(requestedRole))
+            ? "This email is already registered for this role. Please sign in or use a different email."
             : null;
 
-        showError(
-          duplicateEmailMessage ||
-            error.response?.data?.message ||
-            "Signup failed. Please try again."
-        );
+        const roleFieldError =
+          Array.isArray(fieldErrors?.role) ? fieldErrors.role[0] : fieldErrors?.role;
+
+        setRoleError(roleFieldError || "");
+
+        if (backendCode === "DUPLICATE_EMAIL_ROLE") {
+          showError(
+            duplicateEmailMessage ||
+              responseData.message ||
+              "This email is already registered for this role."
+          );
+        } else {
+          showError(responseData.message || "Signup failed. Please try again.");
+        }
       }
     } finally {
       if (isMountedRef.current) {
@@ -74,11 +132,19 @@ export default function SignupPage() {
 
   return (
     <div className="w-full">
-      <Alert
-        title="Username cannot contain numbers"
-        type="info"
-        showIcon
-        className="mb-4 !rounded-lg"
+      <RoleSelector
+        value={selectedRole}
+        onChange={(role) => {
+          const nextRole = normalizeRole(role);
+          setSelectedRole(nextRole);
+          form.setFieldValue("role", nextRole);
+          setRoleError("");
+          clearMessage();
+          resetAuthFlowContext(nextRole);
+        }}
+        label="Pick your account type"
+        description="This role is used for signup and determines which dashboard you enter later."
+        error={roleError}
       />
 
       <Form
@@ -87,7 +153,12 @@ export default function SignupPage() {
         onFinish={handleSubmit}
         autoComplete="off"
         size="large"
+        initialValues={{ role: selectedRole }}
       >
+        <Form.Item name="role" hidden rules={[{ required: true, message: "Please choose a role" }]}>
+          <Input type="hidden" />
+        </Form.Item>
+
         <Form.Item
           label={<span className="font-semibold text-sm">Full Name</span>}
           name="username"

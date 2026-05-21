@@ -10,6 +10,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import ProfileAvatar from "../../components/profile/ProfileAvatar";
+import { getDashboardSectionPath, normalizeRole } from "../../utils/routeHelpers";
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -52,6 +53,7 @@ const profileFields = [
 
 export default function About() {
   const user = useAuthStore((s) => s.user);
+  const role = normalizeRole(user?.role);
   const navigate = useNavigate();
 
   const formatDate = (dateString) => {
@@ -128,7 +130,7 @@ export default function About() {
             Visit{" "}
             <button
               type="button"
-              onClick={() => navigate("/dashboard/settings")}
+              onClick={() => navigate(getDashboardSectionPath(role, "settings"))}
               className="text-primary font-medium hover:underline inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
             >
               Settings <EditOutlined className="text-xs" />

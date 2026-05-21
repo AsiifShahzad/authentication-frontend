@@ -1,5 +1,6 @@
 import axios from "axios";
 import { API_BASE_URL } from "../config/apiConfig";
+import { getAuthFlowRole, normalizeFlowRole } from "../utils/authFlowState";
 
 // Create axios instance
 const authApi = axios.create({
@@ -64,32 +65,51 @@ export const loginUser = async (userData) => {
 };
 
 // VERIFY EMAIL OTP
-export const verifyEmailOtp = async (otpData) => {
-  const response = await authApi.post("/verify-email", otpData);
+export const verifyEmailOtp = async ({ email, role, otp }) => {
+  const response = await authApi.post("/verify-email", {
+    email,
+    role: normalizeFlowRole(role || getAuthFlowRole()),
+    otp,
+  });
   return response.data;
 };
 
 // RESEND OTP
-export const resendOtp = async (email) => {
-  const response = await authApi.post("/resend-otp", { email });
+export const resendOtp = async ({ email, role }) => {
+  const response = await authApi.post("/resend-otp", {
+    email,
+    role: normalizeFlowRole(role || getAuthFlowRole()),
+  });
   return response.data;
 };
 
 // FORGOT PASSWORD
-export const forgotPassword = async (email) => {
-  const response = await authApi.post("/forgot-password", { email });
+export const forgotPassword = async ({ email, role }) => {
+  const response = await authApi.post("/forgot-password", {
+    email,
+    role: normalizeFlowRole(role || getAuthFlowRole()),
+  });
   return response.data;
 };
 
 // VERIFY RESET OTP
-export const verifyResetOtp = async (otpData) => {
-  const response = await authApi.post("/verify-reset-otp", otpData);
+export const verifyResetOtp = async ({ email, role, otp }) => {
+  const response = await authApi.post("/verify-reset-otp", {
+    email,
+    role: normalizeFlowRole(role || getAuthFlowRole()),
+    otp,
+  });
   return response.data;
 };
 
 // RESET PASSWORD
-export const resetPassword = async (data) => {
-  const response = await authApi.post("/reset-password", data);
+export const resetPassword = async ({ email, role, otp, newPassword }) => {
+  const response = await authApi.post("/reset-password", {
+    email,
+    role: normalizeFlowRole(role || getAuthFlowRole()),
+    otp,
+    newPassword,
+  });
   return response.data;
 };
 
