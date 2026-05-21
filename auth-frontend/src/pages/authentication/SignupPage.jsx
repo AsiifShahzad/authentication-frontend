@@ -14,7 +14,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { showSuccess, showError, clearMessage } = useNotifications();
+  const { message, showSuccess, showError, clearMessage } = useNotifications();
 
   useEffect(() => {
     return () => {
@@ -54,7 +54,16 @@ export default function SignupPage() {
       }
     } catch (error) {
       if (isMountedRef.current) {
-        showError(error.response?.data?.message || "Signup failed. Please try again.");
+        const duplicateEmailMessage =
+          error.response?.status === 409
+            ? "This email is already registered. Please sign in or use a different email."
+            : null;
+
+        showError(
+          duplicateEmailMessage ||
+            error.response?.data?.message ||
+            "Signup failed. Please try again."
+        );
       }
     } finally {
       if (isMountedRef.current) {
@@ -66,7 +75,7 @@ export default function SignupPage() {
   return (
     <div className="w-full">
       <Alert
-        message="Username cannot contain numbers"
+        title="Username cannot contain numbers"
         type="info"
         showIcon
         className="mb-4 !rounded-lg"
@@ -162,6 +171,17 @@ export default function SignupPage() {
           Create Account
         </Button>
       </Form>
+
+      {message?.type === "error" && message.text && (
+        <Alert
+          title={message.text}
+          type="error"
+          showIcon
+          closable
+          onClose={clearMessage}
+          className="mt-4 !rounded-lg"
+        />
+      )}
 
       <Divider className="!my-6">Already have an account?</Divider>
 

@@ -137,13 +137,13 @@ export default function OtpPanel({ title, subtitle, email, onClose, onVerify, on
         <Alert
           type="warning"
           icon={<WarningOutlined />}
-          message="OTP expires soon — enter it quickly!"
+          title="OTP expires soon — enter it quickly!"
           showIcon
           className="mb-4 !rounded-lg"
         />
       )}
       {error && (
-        <Alert type="error" message={error} showIcon className="mb-4 !rounded-lg" />
+        <Alert type="error" title={error} showIcon className="mb-4 !rounded-lg" />
       )}
 
       {/* OTP inputs */}
