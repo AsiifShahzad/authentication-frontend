@@ -95,21 +95,13 @@ export const resetPassword = async (data) => {
 
 // UPDATE USER PROFILE (no need to pass token anymore)
 export const updateUserProfile = async (profileData) => {
-  console.log("📋 Sending profile update data:", profileData);
+  console.log("Sending profile update data:", profileData);
   const response = await authApi.put("/profile", profileData);
-  console.log("✅ Profile update response:", response.data);
+  console.log("Profile update response:", response.data);
   return response.data;
 };
-
-export const uploadAvatar = async (formData) => {
-  const response = await authApi.post("/profile/avatar", formData, {
-    transformRequest: [
-      (data, headers) => {
-        delete headers["Content-Type"];
-        return data;
-      },
-    ],
-  });
+export const deleteAccount = async () => {
+  const response = await authApi.delete("/account");
   return response.data;
 };
 

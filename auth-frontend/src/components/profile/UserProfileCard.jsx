@@ -1,9 +1,7 @@
-import { Avatar, Typography, Space } from "antd";
-import { UserOutlined } from "@ant-design/icons";
+import { Typography, Space } from "antd";
+import ProfileAvatar from "./ProfileAvatar";
 
 const { Text } = Typography;
-
-const AVATAR_PRIMARY = "#0066CC";
 
 export default function UserProfileCard({ user, size = "large" }) {
   const avatarSize = size === "large" ? 48 : 36;
@@ -12,15 +10,11 @@ export default function UserProfileCard({ user, size = "large" }) {
 
   return (
     <Space size={size === "large" ? 12 : 10} align="center">
-      <Avatar
+      <ProfileAvatar
+        user={user}
         size={avatarSize}
-        src={user?.profileImage || undefined}
-        alt={user?.username ? `${user.username}'s avatar` : "User avatar"}
-        style={{ backgroundColor: AVATAR_PRIMARY }}
         className="!border-2 !border-white shadow-sm"
-      >
-        {user?.username?.[0]?.toUpperCase() || <UserOutlined />}
-      </Avatar>
+      />
       <div className="text-left min-w-0">
         <Text
           strong

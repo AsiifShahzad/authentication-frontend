@@ -1,4 +1,4 @@
-import { Card, Typography, Row, Col, Avatar, Tag } from "antd";
+import { Card, Typography, Row, Col, Tag } from "antd";
 import {
   UserOutlined,
   MailOutlined,
@@ -9,10 +9,9 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
+import ProfileAvatar from "../../components/profile/ProfileAvatar";
 
 const { Title, Paragraph, Text } = Typography;
-
-const AVATAR_PRIMARY = "#0066CC";
 
 const profileFields = [
   {
@@ -78,15 +77,11 @@ export default function About() {
 
       <Card className="dashboard-card mb-6">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-6 border-b border-slate-100">
-          <Avatar
+          <ProfileAvatar
+            user={user}
             size={80}
-            src={user?.profileImage || undefined}
-            alt={user?.username ? `${user.username}'s avatar` : "Profile avatar"}
-            style={{ backgroundColor: AVATAR_PRIMARY }}
             className="!border-4 !border-slate-50 shadow-md shrink-0"
-          >
-            {user?.username?.[0]?.toUpperCase() || <UserOutlined />}
-          </Avatar>
+          />
           <div className="text-center sm:text-left flex-1">
             <Title level={3} className="!mb-1 !text-slate-900">
               Welcome, {user?.username || "User"}!

@@ -9,7 +9,6 @@ import {
   Radio,
   Spin,
   Alert,
-  Avatar,
   Typography,
 } from "antd";
 import {
@@ -24,12 +23,13 @@ import {
 import dayjs from "dayjs";
 import { useAuthStore, authActions } from "../../store/authStore";
 import { useNotifications } from "../../store/notificationStore";
-import { updateUserProfile, uploadAvatar } from "../../services/authApi";
+import { updateUserProfile } from "../../services/authApi";
+import { uploadAvatar } from "../../services/uploadApi";
+import { API_ORIGIN } from "../../config/apiConfig";
 import { getCodeList } from "country-list";
+import ProfileAvatar from "../../components/profile/ProfileAvatar";
 
 const { Text, Title } = Typography;
-
-const AVATAR_PRIMARY = "#0066CC";
 
 const genderOptions = [
   { label: "Male", value: "male" },
@@ -37,10 +37,17 @@ const genderOptions = [
   { label: "Other", value: "other" },
 ];
 
+const resolveAvatarUrl = (profileImage) => {
+  if (!profileImage) return null;
+  if (/^https?:\/\//i.test(profileImage)) return profileImage;
+  return `${API_ORIGIN}${profileImage.startsWith("/") ? "" : "/"}${profileImage}`;
+};
+
 export default function Settings() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarImageFailed, setAvatarImageFailed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const user = useAuthStore((s) => s.user);
   const { showSuccess, showError } = useNotifications();
@@ -71,6 +78,13 @@ export default function Settings() {
     }
   }, [user?.username, user?.dateOfBirth, user?.country, user?.gender, isEditing]);
 
+  useEffect(() => {
+    setAvatarImageFailed(false);
+  }, [user?.profileImage]);
+
+  const showAvatarUnavailableMessage =
+    !user?.profileImage || avatarImageFailed;
+
   const handleEdit = (event) => {
     event?.preventDefault?.();
     populateForm(user);
@@ -96,9 +110,14 @@ export default function Settings() {
       const formData = new FormData();
       formData.append("avatar", file);
       const response = await uploadAvatar(formData);
-      const newImageUrl = response?.data?.profileImage;
+      const newImageUrl = resolveAvatarUrl(
+        response?.profileImage ??
+          response?.data?.profileImage ??
+          response?.data?.data?.profileImage
+      );
       if (newImageUrl) {
         authActions.updateProfileImage(newImageUrl);
+        setAvatarImageFailed(false);
         showSuccess("Profile picture updated successfully");
       } else {
         showError("Avatar upload failed. Please try again.");
@@ -137,7 +156,9 @@ export default function Settings() {
           dateOfBirth: updatedUser.dateOfBirth,
           country: updatedUser.country,
           gender: updatedUser.gender,
+          profileImage: updatedUser.profileImage ?? null,
         });
+        setAvatarImageFailed(false);
 
         form.setFieldsValue({
           username: updatedUser.username,
@@ -214,16 +235,15 @@ export default function Settings() {
         <div className="flex flex-col items-center pb-6 mb-6 border-b border-slate-100">
           <div className="relative inline-block">
             <Spin spinning={avatarUploading}>
-              <Avatar
+              <ProfileAvatar
+                user={user}
                 size={104}
-                src={user?.profileImage || undefined}
                 alt="Profile avatar"
-                style={{ backgroundColor: AVATAR_PRIMARY, cursor: "pointer" }}
+                style={{ cursor: "pointer" }}
                 className="hover:opacity-90 transition-opacity !border-4 !border-slate-50 shadow-md"
                 onClick={() => fileInputRef.current?.click()}
-              >
-                {user?.username?.[0]?.toUpperCase() || <UserOutlined />}
-              </Avatar>
+                onImageError={() => setAvatarImageFailed(true)}
+              />
             </Spin>
             <button
               type="button"
@@ -249,6 +269,11 @@ export default function Settings() {
             <MailOutlined />
             {user?.email}
           </Text>
+          {showAvatarUnavailableMessage ? (
+            <Text type="warning" className="!text-xs !mt-2 !block !text-center max-w-xs">
+              Photo unavailable. Click avatar to upload a new one.
+            </Text>
+          ) : null}
           <Text type="secondary" className="!text-xs !text-slate-400 mt-2">
             Click avatar to upload · JPG, PNG or WebP · Max 2MB
           </Text>
