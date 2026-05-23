@@ -51,10 +51,10 @@ export default function LoginPage() {
   }, [clearMessage]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate(getDashboardBasePath(user?.role));
-    }
-  }, [isAuthenticated, navigate, user?.role]);
+  if (isAuthenticated && user) {
+    navigate(getDashboardBasePath(user?.role));
+  }
+}, [isAuthenticated, user, navigate]);
 
   const handleRoleChange = (role) => {
     const nextRole = normalizeRole(role);

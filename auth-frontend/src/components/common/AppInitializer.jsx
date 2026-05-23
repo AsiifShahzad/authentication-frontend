@@ -1,24 +1,50 @@
 import { useEffect, useState } from "react";
 import { Spin, Row, Col } from "antd";
 
+import { useAuthStore } from "../../store/authStore";
+import { useDoctorOnboardingStore } from "../../store/doctorOnboardingStore";
+
 export default function AppInitializer({ children }) {
-  const [isInitialized, setIsInitialized] = useState(false);
+  const [isInitialized, setIsInitialized] =
+    useState(false);
+
+  const user = useAuthStore(
+    (s) => s.user
+  );
+
+  const initOnboarding =
+    useDoctorOnboardingStore(
+      (s) => s.init
+    );
 
   useEffect(() => {
-    // Wait for localStorage to be hydrated (zustand persist middleware)
-    // Add a small delay to ensure store is ready
     const timer = setTimeout(() => {
+      /**
+       * Initialize onboarding ONLY for doctors
+       * after auth is hydrated
+       */
+      if (user?.role === "doctor") {
+        initOnboarding();
+      }
+
       setIsInitialized(true);
     }, 100);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [user]);
 
   if (!isInitialized) {
     return (
-      <Row align="middle" justify="center" className="min-h-screen">
+      <Row
+        align="middle"
+        justify="center"
+        className="min-h-screen"
+      >
         <Col>
-          <Spin size="large" description="Loading..." />
+          <Spin
+            size="large"
+            description="Loading..."
+          />
         </Col>
       </Row>
     );

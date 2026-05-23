@@ -4,7 +4,7 @@ import { getAuthFlowRole, normalizeFlowRole } from "../utils/authFlowState";
 
 // Create axios instance
 const authApi = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: `${API_BASE_URL}/auth`,
   headers: {
     "Content-Type": "application/json",
   },

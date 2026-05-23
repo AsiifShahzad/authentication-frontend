@@ -1,7 +1,5 @@
-import {
-  HeartOutlined,
-  MedicineBoxOutlined,
-} from "@ant-design/icons";
+import React from "react";
+import { HeartOutlined, MedicineBoxOutlined } from "@ant-design/icons";
 
 const roleOptions = [
   {

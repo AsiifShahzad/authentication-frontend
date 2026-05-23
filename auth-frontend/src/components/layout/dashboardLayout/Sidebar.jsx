@@ -1,9 +1,8 @@
 import { Layout, Menu } from "antd";
-import {
-  InfoCircleOutlined,
-  SettingOutlined,
-  SafetyCertificateOutlined,
-} from "@ant-design/icons";
+import { SafetyCertificateOutlined } from "@ant-design/icons";
+
+import { useAuthStore } from "../../../store/authStore";
+import { dashboardConfig } from "../../../config/dashboardConfig";
 
 const { Sider } = Layout;
 
@@ -11,24 +10,22 @@ export default function Sidebar({
   collapsed,
   onCollapse,
   isMobile,
-  currentPage,
   role,
   onNavigate,
 }) {
-  const menuItems = [
-    {
-      key: "about",
-      icon: <InfoCircleOutlined />,
-      label: "About",
-      onClick: () => onNavigate("about"),
-    },
-    {
-      key: "settings",
-      icon: <SettingOutlined />,
-      label: "Settings",
-      onClick: () => onNavigate("settings"),
-    },
-  ];
+  const user = useAuthStore((s) => s.user);
+
+  const status = user?.doctorOnboardingStatus;
+  const isDoctor = role === "doctor";
+
+  const isOnboarding =
+    isDoctor &&
+    status !== "approved";
+
+  const menuItems =
+    isOnboarding
+      ? dashboardConfig.doctor.onboarding
+      : dashboardConfig[role].approved;
 
   return (
     <Sider
@@ -38,51 +35,46 @@ export default function Sidebar({
       width={250}
       breakpoint="lg"
       collapsedWidth={0}
+      trigger={null}
       style={{
         backgroundColor: "#fff",
         borderRight: "1px solid #f1f5f9",
-        ...(isMobile
-          ? {}
-          : {
-              height: "100vh",
-              position: "sticky",
-              top: 0,
-              alignSelf: "flex-start",
-              overflowY: "auto",
-              flexShrink: 0,
-            }),
       }}
-      trigger={null}
-      className={
-        isMobile ? "!fixed !left-0 !top-0 !h-screen !z-40 !shadow-xl" : ""
-      }
     >
-      <div
-        className={`flex items-center border-b border-slate-100 ${
-          collapsed ? "justify-center p-4" : "gap-2.5 px-5 py-5"
-        }`}
-      >
-        <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20">
-          <SafetyCertificateOutlined className="text-white text-base" />
+      {/* HEADER */}
+      <div className="flex items-center gap-2 px-5 py-5 border-b">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center">
+          <SafetyCertificateOutlined className="text-white" />
         </div>
+
         {!collapsed && (
           <div>
-            <h2 className="text-base font-bold text-slate-900 m-0 leading-tight">
-              MyApp
+            <h2 className="font-bold text-slate-900">
+              MediCare
             </h2>
-            <p className="text-xs text-slate-400 m-0 mt-0.5">
-              {role === "doctor" ? "Doctor Dashboard" : "Patient Dashboard"}
+            <p className="text-xs text-slate-400">
+              {isDoctor
+                ? isOnboarding
+                  ? "Doctor Onboarding"
+                  : "Doctor Dashboard"
+                : "Patient Dashboard"}
             </p>
           </div>
         )}
       </div>
 
+      {/* MENU */}
       <Menu
         mode="inline"
-        selectedKeys={[currentPage]}
-        items={menuItems}
+        selectedKeys={[null]}
+        items={menuItems.map((item) => ({
+          key: item.key,
+         icon: <item.icon />,
+          label: item.label,
+          onClick: () =>
+            onNavigate(item.key),
+        }))}
         className="!border-r-0 !px-2 !pt-3"
-        style={{ background: "transparent" }}
       />
     </Sider>
   );

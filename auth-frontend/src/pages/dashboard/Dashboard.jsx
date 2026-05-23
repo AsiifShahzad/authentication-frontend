@@ -1,10 +1,23 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Layout, Drawer } from "antd";
-import { useNavigate, useLocation, Outlet, useParams } from "react-router-dom";
-import Header from "../../components/layout/dashboardLayout/Header";
-import Sidebar from "../../components/layout/dashboardLayout/Sidebar";
+import {
+  useNavigate,
+  useLocation,
+  Outlet,
+  useParams,
+} from "react-router-dom";
+
+import Header from "../../components/layout/DashboardLayout/Header";
+import Sidebar from "../../components/layout/DashboardLayout/Sidebar";
+
 import { useAuthStore } from "../../store/authStore";
-import { getDashboardSectionPath, normalizeRole } from "../../utils/routeHelpers";
+import useResponsive from "../../hooks/useResponsive";
+
+import {
+  getDashboardSectionPath,
+  normalizeRole,
+  getCurrentDashboardPage,
+} from "../../utils/routeHelpers";
 
 const { Content } = Layout;
 
@@ -12,82 +25,102 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const role = normalizeRole(useAuthStore((s) => s.user?.role || params.role));
 
-  // Derive current page directly from URL path
-  const pathParts = location.pathname.split("/").filter(Boolean);
-  const currentPage = pathParts[2] || "about";
+  const userRole = useAuthStore(
+    (s) => s.user?.role
+  );
 
-  // Custom media query hook without external dependencies
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 1024px)");
+  const role = normalizeRole(
+    userRole || params.role
+  );
 
-    // Set initial value
-    setIsMobile(mediaQuery.matches);
+  const isMobile = useResponsive();
 
-    // Listen for changes
-    const handleChange = (e) => {
-      setIsMobile(e.matches);
-    };
+  const [sidebarCollapsed, setSidebarCollapsed] =
+    useState(false);
 
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
+  const [sidebarDrawerOpen, setSidebarDrawerOpen] =
+    useState(false);
 
+  const currentPage = getCurrentDashboardPage(
+    location.pathname
+  );
+
+  /**
+   * Open mobile sidebar
+   */
   const handleMenuClick = useCallback(() => {
     setSidebarDrawerOpen(true);
   }, []);
 
+  /**
+   * SAFE NAVIGATION WRAPPER
+   * (keeps routing consistent across app)
+   */
   const handleNavigate = (page) => {
     setSidebarDrawerOpen(false);
-    navigate(getDashboardSectionPath(role, page));
+
+    const path = getDashboardSectionPath(
+      role,
+      page
+    );
+
+    navigate(path);
   };
 
   return (
     <Layout className="!h-screen !overflow-hidden !bg-slate-50">
-      {/* Desktop Sidebar - visible only on lg+ screens */}
+
+      {/* Desktop Sidebar */}
       {!isMobile && (
         <Sidebar
           collapsed={sidebarCollapsed}
           onCollapse={setSidebarCollapsed}
           isMobile={false}
-          currentPage={currentPage}
           role={role}
+          currentPage={currentPage}
           onNavigate={handleNavigate}
         />
       )}
 
-      {/* Mobile Drawer Sidebar - visible only on md- screens */}
+      {/* Mobile Sidebar */}
       {isMobile && (
         <Drawer
-          onClose={() => setSidebarDrawerOpen(false)}
-          open={sidebarDrawerOpen}
-          closeIcon={null}
           placement="left"
-          size={250}
-          styles={{ body: { padding: 0 } }}
+          open={sidebarDrawerOpen}
+          onClose={() =>
+            setSidebarDrawerOpen(false)
+          }
+          closeIcon={null}
+          width={260}
+          styles={{
+            body: { padding: 0 },
+          }}
         >
           <Sidebar
             collapsed={false}
-            onCollapse={() => setSidebarDrawerOpen(false)}
+            onCollapse={() =>
+              setSidebarDrawerOpen(false)
+            }
             isMobile={true}
-            currentPage={currentPage}
             role={role}
+            currentPage={currentPage}
             onNavigate={handleNavigate}
           />
         </Drawer>
       )}
 
-      {/* Main Content Layout */}
-      <Layout className="!flex-1 !flex !flex-col !min-h-0 !min-w-0 !overflow-hidden !bg-slate-50">
+      {/* Main Layout */}
+      <Layout className="!flex-1 !flex !flex-col !min-h-0 !overflow-hidden !bg-slate-50">
+
         {/* Header */}
-        <Header onMenuClick={handleMenuClick} role={role} />
+        <Header
+          onMenuClick={handleMenuClick}
+          role={role}
+        />
 
         {/* Page Content */}
-        <Content className="!flex-1 !min-h-0 !overflow-y-auto !bg-slate-50">
+        <Content className="!flex-1 !overflow-y-auto">
           <Outlet />
         </Content>
       </Layout>

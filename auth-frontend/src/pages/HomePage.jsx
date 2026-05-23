@@ -257,6 +257,70 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Footer */}
+<footer className="bg-white border-t border-slate-200 mt-20">
+  <div className="max-w-7xl mx-auto px-6 py-10">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      
+      {/* Brand */}
+      <div>
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center">
+            <HeartFilled className="text-white" />
+          </div>
+          <h2 className="font-bold text-lg">MediCare</h2>
+        </div>
+
+        <p className="text-sm text-slate-600 leading-relaxed">
+          A modern doctor appointment system connecting patients with trusted healthcare professionals.
+        </p>
+      </div>
+
+      {/* Quick Links */}
+      <div>
+        <h3 className="font-semibold text-slate-800 mb-3">Quick Links</h3>
+        <ul className="space-y-2 text-sm text-slate-600">
+          <li className="hover:text-cyan-600 cursor-pointer" onClick={() => navigate("/auth/login")}>
+            Login
+          </li>
+          <li className="hover:text-cyan-600 cursor-pointer" onClick={() => navigate("/auth/signup")}>
+            Register
+          </li>
+          <li className="hover:text-cyan-600 cursor-pointer">
+            Find Doctors
+          </li>
+          <li className="hover:text-cyan-600 cursor-pointer">
+            About Us
+          </li>
+        </ul>
+      </div>
+
+      {/* Contact */}
+      <div>
+        <h3 className="font-semibold text-slate-800 mb-3">Contact</h3>
+        <p className="text-sm text-slate-600">
+          support@medicare.com
+        </p>
+        <p className="text-sm text-slate-600 mt-1">
+          +92 300 0000000
+        </p>
+        <p className="text-sm text-slate-600 mt-1">
+          Punjab, Pakistan
+        </p>
+      </div>
+    </div>
+
+    {/* Bottom Bar */}
+    <div className="mt-10 border-t border-slate-200 pt-6 flex flex-col md:flex-row items-center justify-between text-sm text-slate-500">
+      <p>© {new Date().getFullYear()} MediCare. All rights reserved.</p>
+
+      <p className="mt-2 md:mt-0">
+        Built with ❤️ for better healthcare access
+      </p>
+    </div>
+  </div>
+</footer>
     </div>
   );
 }

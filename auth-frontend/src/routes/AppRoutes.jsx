@@ -1,13 +1,10 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import HomePage from "../pages/HomePage";
-import Dashboard from "../pages/dashboard/Dashboard";
-import About from "../pages/dashboard/About";
-import Settings from "../pages/dashboard/Settings";
-
 import AuthRoutes from "./AuthRoutes";
-
-import { ProtectedRoute } from "./ProtectedRoutes";
+import DoctorRoutes from "./DoctorRoutes";
+import PatientRoutes from "./PatientRoutes";
+import AdminRoutes from "./AdminRoutes";
 
 import { useAuthStore } from "../store/authStore";
 import { getDashboardBasePath } from "../utils/routeHelpers";
@@ -18,44 +15,40 @@ function AppRoutes() {
 
   return (
     <Routes>
+      {/* Home: redirect to dashboard if logged in */}
       <Route
         path="/"
         element={
-          isAuthenticated
-            ? <Navigate to={getDashboardBasePath(user?.role)} replace />
-            : <HomePage />
+          isAuthenticated ? (
+            <Navigate to={getDashboardBasePath(user?.role)} replace />
+          ) : (
+            <HomePage />
+          )
         }
       />
 
+      {/* Auth routes: /auth/login, /auth/signup, /auth/forgot-password */}
       {AuthRoutes}
 
+      {/* Bare /dashboard — redirect to role dashboard or login */}
       <Route
         path="/dashboard"
         element={
-          isAuthenticated
-            ? <Navigate to={getDashboardBasePath(user?.role)} replace />
-            : <Navigate to="/auth/login" replace />
+          isAuthenticated ? (
+            <Navigate to={getDashboardBasePath(user?.role)} replace />
+          ) : (
+            <Navigate to="/auth/login" replace />
+          )
         }
       />
 
-      <Route
-        path="/dashboard/:role"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Navigate to="about" replace />} />
-        <Route path="about" element={<About />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
+      {/* Role-specific protected routes */}
+      {DoctorRoutes}
+      {PatientRoutes}
+      {AdminRoutes}
 
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
-
+      {/* Catch-all */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

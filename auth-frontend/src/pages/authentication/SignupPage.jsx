@@ -49,12 +49,6 @@ export default function SignupPage() {
     clearMessage();
   }, [clearMessage]);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate(`/dashboard/${normalizeRole(user?.role)}`);
-    }
-  }, [isAuthenticated, navigate, user?.role]);
-
   const handleUsernameChange = (e) => {
     const value = e.target.value;
     const filteredValue = value.replace(/[0-9]/g, "");

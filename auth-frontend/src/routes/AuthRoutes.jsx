@@ -1,50 +1,31 @@
 import { Route } from "react-router-dom";
+import { AuthRoute } from "../routes/ProtectedRoutes";
 
 import AuthLayout from "../components/layout/AuthLayout/AuthLayout";
-
 import LoginPage from "../pages/authentication/LoginPage";
 import SignupPage from "../pages/authentication/SignupPage";
-import ForgotPasswordPage from "../pages/authentication/ForgotPassword";
-import ResetPasswordPage from "../pages/authentication/ResetPassword";
-
+import ForgotPassword from "../pages/authentication/ForgotPassword";
 import VerifyOtp from "../pages/authentication/VerifyOtp";
 import VerifyResetOtp from "../pages/authentication/VerifyResetOtp";
+import ResetPassword from "../pages/authentication/ResetPassword";
 
-import { AuthRoute } from "./ProtectedRoutes";
-
-const AuthRoutes = (
+const AuthRoutes = [
   <Route
-    path="/auth"
+    key="auth"
     element={
       <AuthRoute>
-        <AuthLayout />
+        <AuthLayout />   {/* centers all auth pages, no sidebar */}
       </AuthRoute>
     }
   >
-    <Route path="login" element={<LoginPage />} />
+    <Route path="/auth/login"             element={<LoginPage />} />
+    <Route path="/auth/signup"            element={<SignupPage />} />
+    <Route path="/auth/forgot-password"   element={<ForgotPassword />} />
 
-    <Route path="signup" element={<SignupPage />} />
-
-    <Route
-      path="forgot-password"
-      element={<ForgotPasswordPage />}
-    />
-
-    <Route
-      path="reset-password"
-      element={<ResetPasswordPage />}
-    />
-
-    <Route
-      path="verify-otp"
-      element={<VerifyOtp />}
-    />
-
-    <Route
-      path="verify-reset-otp"
-      element={<VerifyResetOtp />}
-    />
-  </Route>
-);
+    <Route path="/auth/verify-otp"        element={<VerifyOtp />} />
+    <Route path="/auth/verify-reset-otp"  element={<VerifyResetOtp />} />
+    <Route path="/auth/reset-password"    element={<ResetPassword />} />
+  </Route>,
+];
 
 export default AuthRoutes;

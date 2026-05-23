@@ -15,6 +15,8 @@ const { Header: AntHeader } = Layout;
 export default function Header({ onMenuClick, role }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const onboardingStatus = user?.doctorOnboardingStatus || "not_started";
+  const doctorNeedsOnboarding = role === "doctor" && onboardingStatus !== "approved";
 
   const handleLogout = () => {
     notificationActions.showSuccess("Logged out successfully!");
@@ -40,9 +42,15 @@ export default function Header({ onMenuClick, role }) {
     },
     {
       key: "settings",
-      label: "Account Settings",
+      label: doctorNeedsOnboarding ? "Onboarding Profile" : "Account Settings",
       icon: <SettingOutlined />,
-      onClick: () => navigate(getDashboardSectionPath(role, "settings")),
+      onClick: () =>
+        navigate(
+          getDashboardSectionPath(
+            role,
+            doctorNeedsOnboarding ? "doctor-onboarding/profile" : "settings"
+          )
+        ),
     },
     {
       type: "divider",

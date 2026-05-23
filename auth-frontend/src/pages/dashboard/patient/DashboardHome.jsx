@@ -8,9 +8,9 @@ import {
   EditOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../../store/authStore";
-import ProfileAvatar from "../../components/profile/ProfileAvatar";
-import { getDashboardSectionPath, normalizeRole } from "../../utils/routeHelpers";
+import { useAuthStore } from "../../../store/authStore";
+import ProfileAvatar from "../../../components/profile/ProfileAvatar";
+import { getDashboardSectionPath, normalizeRole } from "../../../utils/routeHelpers";
 
 const { Title, Paragraph, Text } = Typography;
 
